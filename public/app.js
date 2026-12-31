@@ -406,6 +406,7 @@ function renderOverview() {
         <section class="glass ov-pumps">
           <div class="card-head"><h2>Pumps</h2></div>
           ${pumpControlsHtml()}
+          <p class="sub pump-offline-note hidden" id="pumpOfflineNote">Box B is not connected — pump state is not available.</p>
         </section>
       </div>
 
@@ -485,12 +486,15 @@ function renderActivities() {
   }).join('');
 }
 
-function setBreaker(el, on, busy) {
+function setBreaker(el, on, busy, offline) {
   if (!el) return;
-  el.classList.toggle('on', on);
-  el.setAttribute('aria-checked', String(on));
-  el.querySelector('.breaker-state').textContent = on ? 'Running' : 'Standby';
-  el.disabled = Boolean(busy);
+  const isOffline = Boolean(offline);
+  el.classList.toggle('on', on && !isOffline);
+  el.classList.toggle('offline', isOffline);
+  el.setAttribute('aria-checked', String(on && !isOffline));
+  const state = el.querySelector('.breaker-state');
+  if (state) state.textContent = isOffline ? 'Not available' : (on ? 'Running' : 'Standby');
+  el.disabled = Boolean(busy || isOffline);
 }
 
 function applySnapshot(snap) {
@@ -534,15 +538,26 @@ function applySnapshot(snap) {
     $('#sensorSignal').textContent = !live ? 'No link' : (d.levelValid ? 'Valid echo' : 'No echo');
   }
 
+  const pumpsOffline = !live;
   if (canControlPumps()) {
-    setBreaker($('#pumpFilter'), snap.pumps.filter, app.pumpsBusy);
-    setBreaker($('#pumpTopup'), snap.pumps.topup, app.pumpsBusy);
+    setBreaker($('#pumpFilter'), snap.pumps.filter, app.pumpsBusy, pumpsOffline);
+    setBreaker($('#pumpTopup'), snap.pumps.topup, app.pumpsBusy, pumpsOffline);
   } else {
     const fs = $('#pumpFilterState');
     const ts = $('#pumpTopupState');
-    if (fs) fs.textContent = snap.pumps.filter ? 'Running' : 'Standby';
-    if (ts) ts.textContent = snap.pumps.topup ? 'Running' : 'Standby';
+    if (fs) {
+      fs.textContent = pumpsOffline ? 'Not available' : (snap.pumps.filter ? 'Running' : 'Standby');
+      const row = fs.closest('.pump-row');
+      if (row) row.classList.toggle('offline', pumpsOffline);
+    }
+    if (ts) {
+      ts.textContent = pumpsOffline ? 'Not available' : (snap.pumps.topup ? 'Running' : 'Standby');
+      const row = ts.closest('.pump-row');
+      if (row) row.classList.toggle('offline', pumpsOffline);
+    }
   }
+  const pumpNote = $('#pumpOfflineNote');
+  if (pumpNote) pumpNote.classList.toggle('hidden', !pumpsOffline);
 
   const deviceInfo = $('#deviceInfo');
   if (deviceInfo) deviceInfo.innerHTML = `
@@ -589,8 +604,9 @@ function updateAlertStrip(alerts) {
 
 async function sendPumps(patch) {
   app.pumpsBusy = true;
-  setBreaker($('#pumpFilter'), app.snap ? app.snap.pumps.filter : false, true);
-  setBreaker($('#pumpTopup'), app.snap ? app.snap.pumps.topup : false, true);
+  const offline = Boolean(app.snap && app.snap.device && !app.snap.device.online);
+  setBreaker($('#pumpFilter'), app.snap ? app.snap.pumps.filter : false, true, offline);
+  setBreaker($('#pumpTopup'), app.snap ? app.snap.pumps.topup : false, true, offline);
 
   try {
     const data = await api('/api/pumps', {
@@ -604,7 +620,7 @@ async function sendPumps(patch) {
     toast(err.message, true);
   } finally {
     app.pumpsBusy = false;
-    setBreaker($('#pumpFilter'), app.snap ? app.snap.pumps.filter : false, false);
-    setBreaker($('#pumpTopup'), app.snap ? app.snap.pumps.topup : false, false);
+    setBreaker($('#pumpFilter'), app.snap ? app.snap.pumps.filter : false, false, offline);
+    setBreaker($('#pumpTopup'), app.snap ? app.snap.pumps.topup : false, false, offline);
   }
 }

@@ -433,6 +433,14 @@ main#view { padding-bottom: 48px; }
 .breaker-track { display: block; height: 5px; margin-top: 6px; border-radius: 999px; background: rgba(19, 50, 45, .08); overflow: hidden; }
 .breaker-track i { display: block; width: 0; height: 100%; border-radius: 999px; background: var(--teal); transition: width .4s ease; }
 .breaker.on .breaker-track i { width: 100%; }
+.breaker.offline { opacity: .6; border-style: dashed; }
+.breaker.offline:hover { transform: none; border-color: var(--line); }
+.breaker.offline:disabled { cursor: not-allowed; opacity: .6; }
+.breaker.offline .breaker-state { color: var(--danger); }
+.breaker.offline .breaker-track i { background: var(--muted); }
+.pump-row.offline { opacity: .65; }
+.pump-row.offline .pump-state { color: var(--danger); }
+.pump-offline-note { margin: 12px 0 0; color: var(--danger); font-size: 12.5px; }
 .sensor-big { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 12px; }
 .sensor-big strong { font-family: var(--serif); font-size: 42px; font-weight: 500; letter-spacing: -.035em; line-height: 1; font-feature-settings: "tnum"; }
 .sensor-big span { font-size: 12px; font-weight: 700; color: var(--muted); }

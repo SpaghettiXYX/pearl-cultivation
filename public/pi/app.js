@@ -74,6 +74,7 @@
       'pump.standby': 'Standby',
       'pump.runningWc': 'Water change running',
       'pump.locked': 'Locked',
+      'pump.offline': 'Not available',
       'pump.ready': 'Ready',
       'toast.pumpStarted': '{pump} started',
       'toast.pumpStopped': '{pump} stopped',
@@ -248,6 +249,7 @@
       'pump.standby': '待機',
       'pump.runningWc': '換水進行中',
       'pump.locked': '已鎖定',
+      'pump.offline': '未能使用',
       'pump.ready': '可操作',
       'toast.pumpStarted': '{pump}已啟動',
       'toast.pumpStopped': '{pump}已停止',
@@ -884,19 +886,24 @@
   /* ---------------- pumps ---------------- */
   function renderPumps() {
     const pumps = (app.payload && app.payload.state && app.payload.state.pumps) || {};
+    const dev = (app.payload && app.payload.state && app.payload.state.device) || {};
+    const offline = dev.online === false;
     const wc = (app.payload && app.payload.waterChange) || {};
     const locked = !isUnlocked();
 
     [['12v', 'topup', 'p12s', 'p12sw', 'pump12'], ['24v', 'filter', 'p24s', 'p24sw', 'pump24']]
       .forEach(([, key, stateId, swId, rowId]) => {
         const on = !!pumps[key];
-        $(stateId).textContent = pumps[key] === undefined ? '--' : (on ? 'RUNNING' : 'STOPPED');
-        $(swId).parentElement.classList.toggle('on', on);
-        $(rowId).classList.toggle('locked', locked);
+        $(stateId).textContent = offline
+          ? t('pump.offline').toUpperCase()
+          : (pumps[key] === undefined ? '--' : (on ? 'RUNNING' : 'STOPPED'));
+        $(swId).parentElement.classList.toggle('on', on && !offline);
+        $(rowId).classList.toggle('locked', locked || offline);
       });
 
     const tagEl = $('pumpTag');
-    if (wc.status === 'active') { tagEl.textContent = t('pump.runningWc'); tagEl.className = 'tag warn'; }
+    if (offline) { tagEl.textContent = t('pump.offline'); tagEl.className = 'tag bad'; }
+    else if (wc.status === 'active') { tagEl.textContent = t('pump.runningWc'); tagEl.className = 'tag warn'; }
     else if (locked) { tagEl.textContent = t('pump.locked'); tagEl.className = 'tag'; }
     else { tagEl.textContent = t('pump.ready'); tagEl.className = 'tag ok'; }
   }
@@ -904,6 +911,8 @@
   ['pump12', 'pump24'].forEach((id) => {
     $(id).addEventListener('click', () => {
       beepTap();
+      const dev = (app.payload && app.payload.state && app.payload.state.device) || {};
+      if (dev.online === false) { toast(t('pump.offline'), true); return; }
       const ch = $(id).dataset.ch;
       const pumps = (app.payload && app.payload.state && app.payload.state.pumps) || {};
       const key = ch === '12v' ? 'topup' : 'filter';

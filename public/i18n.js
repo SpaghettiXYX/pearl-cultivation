@@ -1221,6 +1221,8 @@
 
   /* ---- account class + student card ---- */
   zh['Class & student card'] = '班級與學生卡';
+  zh['Not available'] = '未能使用';
+  zh['Box B is not connected — pump state is not available.'] = 'Box B 未連接，暫時讀取不到水泵狀態。';
   zh['Link card'] = '綁定學生卡';
   zh['Link student cards'] = '綁定學生卡';
   zh['Scan a card with the reader or type the number, then press Enter. Students cannot link their own card.'] = '用讀卡器拍卡或直接輸入卡號，按 Enter 即完成。學生不可自行綁定。';
