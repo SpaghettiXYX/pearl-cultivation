@@ -1282,6 +1282,44 @@
   zh['Class details saved'] = '已儲存班級資料';
   zh['e.g. 10234'] = '例如 10234';
 
+  /* ---- Cloud drive：grid、顏色標籤、預覽、線上編輯器 ---- */
+  zh['New document'] = '新文件';
+  zh['Document title'] = '文件名稱';
+  zh['Leave blank to use the template name'] = '留空則使用模板名稱';
+  zh['Start from a template. Each one is saved as an editable Markdown file inside this drive.'] = '由模板開始，每份都會存成可編輯的 Markdown 檔案。';
+  zh['Activity plan'] = '活動計劃';
+  zh['Run sheet, supplies, risks'] = '流程、物資、風險';
+  zh['Meeting minutes'] = '會議記錄';
+  zh['Attendees, decisions, actions'] = '出席、決定、待辦';
+  zh['Tank log'] = '魚缸日誌';
+  zh['Daily readings and observations'] = '每日讀數與觀察';
+  zh['Water change record'] = '換水紀錄';
+  zh['Before and after parameters'] = '換水前後水質';
+  zh['Equipment guide'] = '設備說明';
+  zh['Steps, safety, troubleshooting'] = '步驟、安全、疑難排解';
+  zh['Document created'] = '已建立文件';
+  zh['Document saved'] = '已儲存文件';
+  zh['Saved'] = '已儲存';
+  zh['Loading preview…'] = '正在載入預覽…';
+  zh['Preview is not available for this file type'] = '此檔案類型暫不支援預覽';
+  zh['This document has no readable text'] = '此文件沒有可讀文字';
+  zh['This spreadsheet cannot be read'] = '無法讀取此試算表';
+  zh['This presentation cannot be read'] = '無法讀取此簡報';
+  zh['No text on this slide'] = '此頁沒有文字';
+  zh['Grid view'] = '格狀檢視';
+  zh['List view'] = '清單檢視';
+  zh['Label color'] = '顏色標籤';
+  zh['Colour'] = '顏色';
+  zh['Colours help members visually group folders at a glance.'] = '顏色可讓成員一眼分辨不同的資料夾。';
+  zh['Colors help members visually group folders at a glance.'] = '顏色可讓成員一眼分辨不同的資料夾。';
+  zh['No color'] = '不設顏色';
+  zh['Color applied'] = '已套用顏色';
+  zh['Color removed'] = '已移除顏色';
+  zh['Text file'] = '文字檔';
+  zh['Edit'] = '編輯';
+  zh['Preview'] = '預覽';
+  zh['Open in editor'] = '在編輯器開啟';
+
   /* ---- Society Dashboard (/society) ---- */
   zh['Society Dashboard'] = '學會看板';
   zh['Society sign in'] = '學會登入';

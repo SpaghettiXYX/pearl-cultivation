@@ -16,6 +16,8 @@ const driveState = {
   query: '',
   searchQuery: '',
   selected: new Set(),
+  layout: localStorage.getItem('driveLayout') || 'grid',
+  colorFilter: '',
   rev: 0,
   loading: false,
   error: null
@@ -29,6 +31,52 @@ let driveSearchTimer = null;
 
 const DRIVE_FOLDER_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.5h8.5A1.5 1.5 0 0 1 21 10v7.4a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 17.4z"/></svg>';
 const DRIVE_FILE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h7L18 8v12.5H6.5z"/><path d="M13.5 3.5V8H18"/></svg>';
+
+/* 資料夾上色標籤：Google Drive 風格的 13 色分類。 */
+const DRIVE_FOLDER_COLORS = [
+  { id: 'sun',    label: 'Amber',   css: '--sun' },
+  { id: 'teal',   label: 'Teal',    css: '--teal' },
+  { id: 'sky',    label: 'Blue',    css: '--sky' },
+  { id: 'coral',  label: 'Coral',   css: '--coral' },
+  { id: 'green',  label: 'Green',   css: '--ok' },
+  { id: 'violet', label: 'Violet', css: '#7a6fc4' },
+  { id: 'rose',   label: 'Rose',    css: '#c45a8a' },
+  { id: 'brown',  label: 'Brown',    css: '#8a6a4a' },
+  { id: 'grey',   label: 'Grey',    css: '--muted' },
+  { id: 'navy',   label: 'Navy',    css: '#2b4a6f' },
+  { id: 'orange', label: 'Orange',  css: '#e08a3a' },
+  { id: 'lime',   label: 'Lime',    css: '#7fb04a' },
+  { id: 'red',    label: 'Red',    css: 'var(--danger)' }
+];
+
+/* 檔案類型對應：依副檔名 / mime 決定網格圖示底色與標籤。 */
+const DRIVE_TYPE_MAP = [
+  { re: /^image\//,                                  cls: 'img',   label: 'IMG' },
+  { re: /\.png|\.jpe?g|\.gif|\.webp|\.avif|\.svg$/i, cls: 'img',  label: 'IMG' },
+  { re: /^video\//,                                  cls: 'video', label: 'VID' },
+  { re: /\.mp4|\.mov|\.webm|\.m4v$/i,                cls: 'video', label: 'VID' },
+  { re: /^audio\//,                                  cls: 'audio', label: 'AUD' },
+  { re: /\.mp3|\.wav|\.m4a|\.flac$/i,                cls: 'audio', label: 'AUD' },
+  { re: /^application\/pdf/,                         cls: 'pdf',   label: 'PDF' },
+  { re: /\.pdf$/i,                                   cls: 'pdf',   label: 'PDF' },
+  { re: /\.xlsx?$|\.csv$/i,                          cls: 'sheet', label: 'XLS' },
+  { re: /\.docx?$|\.odt$/i,                          cls: 'doc',   label: 'DOC' },
+  { re: /\.pptx?$|\.key$/i,                          cls: 'slide', label: 'PPT' },
+  { re: /\.zip|\.rar|\.7z|\.tar|\.gz$/i,              cls: 'zip',  label: 'ZIP' },
+  { re: /\.(js|ts|jsx|tsx|py|java|go|rs|c|cpp|h|css|html?|json|md|sql|sh|yml|yaml)$/i, cls: 'code', label: 'TXT' },
+  { re: /^text\//,                                   cls: 'text',  label: 'TXT' },
+  { re: /^application\/json/,                        cls: 'code',  label: 'JSON' }
+];
+
+function driveTypeInfo(item) {
+  if (item.type === 'folder') return { cls: 'folder', label: '' };
+  const name = String(item.name || '');
+  const mime = String(item.mime || '');
+  for (const t of DRIVE_TYPE_MAP) {
+    if (t.re.test(mime) || t.re.test(name)) return t;
+  }
+  return { cls: 'file', label: 'FILE' };
+}
 
 function driveFmtSize(bytes) {
   const n = Number(bytes) || 0;
@@ -59,6 +107,331 @@ function driveItemById(id) {
   return driveState.items.find((item) => item.id === id) || null;
 }
 
+function driveCanEdit(item) {
+  return Boolean(item) && (item.access === 'owner' || item.access === 'editor');
+}
+
+/* 只有純文字類檔案可以用內建編輯器改（Markdown／純文字）。 */
+function driveIsEditable(item) {
+  return Boolean(item) && item.type === 'file' && /\.(md|markdown|txt)$/i.test(item.name || '');
+}
+
+/* ------------------------------------------------------------------ */
+/* Document templates（素材庫）                                        */
+/* ------------------------------------------------------------------ */
+
+const DRIVE_DOC_TEMPLATES = [
+  {
+    id: 'activity',
+    label: 'Activity plan',
+    hint: 'Run sheet, supplies, risks',
+    name: 'Activity plan',
+    body: (title) => `# ${title}
+
+## Purpose / 目的
+-
+
+## Date & venue / 日期地點
+- Date:
+- Time:
+- Venue:
+
+## People / 負責人
+- Lead:
+- Helpers:
+
+## Supplies / 物資
+- [ ]
+- [ ]
+
+## Run sheet / 流程
+| Time | Task | Owner |
+| --- | --- | --- |
+|  |  |  |
+
+## Risks / 風險
+-
+
+## Follow-up / 後續
+-
+`
+  },
+  {
+    id: 'minutes',
+    label: 'Meeting minutes',
+    hint: 'Attendees, decisions, actions',
+    name: 'Meeting minutes',
+    body: (title) => `# ${title}
+
+- Date:
+- Chair:
+- Attendees:
+
+## Agenda / 議程
+1.
+
+## Decisions / 決定
+-
+
+## Action items / 待辦
+| Action | Owner | Due |
+| --- | --- | --- |
+|  |  |  |
+
+## Next meeting / 下次會議
+-
+`
+  },
+  {
+    id: 'tanklog',
+    label: 'Tank log',
+    hint: 'Daily readings and observations',
+    name: 'Tank log',
+    body: (title) => `# ${title}
+
+- Tank:
+- Date:
+- Recorder:
+
+## Readings / 讀數
+| Time | Temp (°C) | pH | TDS (ppm) | Level (mm) |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+## Observations / 觀察
+-
+
+## Actions taken / 處理
+-
+`
+  },
+  {
+    id: 'waterchange',
+    label: 'Water change record',
+    hint: 'Before and after parameters',
+    name: 'Water change record',
+    body: (title) => `# ${title}
+
+- Tank:
+- Date:
+- Volume changed (L):
+- Salt mix / dosage:
+
+## Before / 換水前
+| Temp (°C) | pH | TDS (ppm) | Salinity |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## After / 換水後
+| Temp (°C) | pH | TDS (ppm) | Salinity |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## Notes / 備註
+-
+`
+  },
+  {
+    id: 'guide',
+    label: 'Equipment guide',
+    hint: 'Steps, safety, troubleshooting',
+    name: 'Equipment guide',
+    body: (title) => `# ${title}
+
+## Purpose / 用途
+-
+
+## Steps / 操作步驟
+1.
+
+## Safety / 安全須知
+-
+
+## Troubleshooting / 疑難排解
+| Symptom | Check | Fix |
+| --- | --- | --- |
+|  |  |  |
+
+## Contacts / 聯絡
+-
+`
+  }
+];
+
+function openDriveDocTemplates() {
+  openModal(`
+    <h2>New document</h2>
+    <p class="sub">Start from a template. Each one is saved as an editable Markdown file inside this drive.</p>
+    <label class="field">Document title
+      <input type="text" id="driveDocTitle" maxlength="80" placeholder="Leave blank to use the template name">
+    </label>
+    <div class="drive-tpl-grid">
+      ${DRIVE_DOC_TEMPLATES.map((tpl) => `
+        <button class="drive-tpl" data-drive-action="new-doc-create" data-tpl="${tpl.id}">
+          <b>${esc(tpl.label)}</b>
+          <small>${esc(tpl.hint)}</small>
+        </button>`).join('')}
+    </div>
+    <div class="actions">
+      <button class="btn" data-close>Cancel</button>
+    </div>
+  `);
+}
+
+async function driveCreateDoc(templateId) {
+  const tpl = DRIVE_DOC_TEMPLATES.find((entry) => entry.id === templateId) || DRIVE_DOC_TEMPLATES[0];
+  const input = $('#driveDocTitle');
+  const title = String((input && input.value) || '').trim() || `${tpl.name} ${todayStr()}`;
+  const safeName = title.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const body = tpl.body(title);
+  try {
+    const data = await api('/api/drive/document', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: `${safeName}.md`,
+        parentId: driveState.view === 'mine' ? driveState.parentId : null,
+        content: body
+      })
+    });
+    closeModal();
+    toast('Document created');
+    await driveLoad();
+    openDriveEditor({ ...data.node, content: body });
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+/* 極簡 Markdown：標題、粗體、斜體、行內碼、清單、引用、表格、分隔線。
+   先 escape 再套用標記，避免檔案內容變成 HTML／XSS。 */
+function driveMarkdownHtml(source) {
+  const inline = (value) => esc(value)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const lines = String(source || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let list = null;
+  let table = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  const closeTable = () => { if (table) { out.push('</tbody></table></div>'); table = null; } };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (!line.trim()) { closeList(); closeTable(); continue; }
+    const heading = /^(#{1,4})\s+(.*)$/.exec(line);
+    if (heading) {
+      closeList(); closeTable();
+      const level = heading[1].length;
+      out.push(`<h${level + 1}>${inline(heading[2])}</h${level + 1}>`);
+      continue;
+    }
+    if (/^(-{3,}|\*{3,})$/.test(line.trim())) { closeList(); closeTable(); out.push('<hr>'); continue; }
+    if (/^\s*[-*]\s+/.test(line)) {
+      closeTable();
+      if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; }
+      out.push(`<li>${inline(line.replace(/^\s*[-*]\s+/, ''))}</li>`);
+      continue;
+    }
+    if (/^\s*\d+[.)]\s+/.test(line)) {
+      closeTable();
+      if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; }
+      out.push(`<li>${inline(line.replace(/^\s*\d+[.)]\s+/, ''))}</li>`);
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      closeList(); closeTable();
+      out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`);
+      continue;
+    }
+    if (/^\|.*\|$/.test(line.trim())) {
+      closeList();
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
+      if (/^[\s:|-]+$/.test(line.trim().replace(/\|/g, ''))) continue;
+      if (!table) { out.push('<div class="drive-preview-sheet"><table><tbody>'); table = true; }
+      out.push(`<tr>${cells.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`);
+      continue;
+    }
+    closeList(); closeTable();
+    out.push(`<p>${inline(line)}</p>`);
+  }
+  closeList(); closeTable();
+  return out.join('');
+}
+
+async function openDriveEditor(item) {
+  if (!item) return;
+  let content = typeof item.content === 'string' ? item.content : null;
+  const isMarkdown = /\.(md|markdown)$/i.test(item.name || '');
+  openModal(`
+    <h2>${isMarkdown ? 'Document' : 'Text file'}</h2>
+    <p class="sub">${esc(item.name)}</p>
+    <div class="drive-editor-toolbar">
+      <button class="btn sm active" data-drive-action="doc-mode" data-mode="edit">Edit</button>
+      ${isMarkdown ? '<button class="btn sm" data-drive-action="doc-mode" data-mode="preview">Preview</button>' : ''}
+      <span class="drive-editor-status" id="driveDocStatus"></span>
+    </div>
+    <textarea class="drive-editor" id="driveDocText" spellcheck="false" placeholder="Start writing…"></textarea>
+    <div class="drive-preview-doc hidden" id="driveDocPreview"></div>
+    <div class="actions">
+      <button class="btn" data-close>Close</button>
+      <button class="btn primary" data-drive-action="doc-save" data-id="${esc(item.id)}">Save</button>
+    </div>
+  `);
+  const textarea = $('#driveDocText');
+  const status = $('#driveDocStatus');
+  if (content === null) {
+    if (status) status.textContent = 'Loading…';
+    try {
+      const res = await fetch(apiUrl(`/api/drive/${encodeURIComponent(item.id)}/download?inline=1&token=${encodeURIComponent(app.token || '')}`));
+      if (!res.ok) throw new Error('Could not open this file');
+      content = await res.text();
+    } catch (e) {
+      toast(e.message, true);
+      closeModal();
+      return;
+    }
+  }
+  if (textarea) textarea.value = content;
+  if (status) status.textContent = '';
+}
+
+function driveDocMode(mode) {
+  const textarea = $('#driveDocText');
+  const preview = $('#driveDocPreview');
+  if (!textarea || !preview) return;
+  if (mode === 'preview') {
+    preview.innerHTML = driveMarkdownHtml(textarea.value);
+    preview.classList.remove('hidden');
+    textarea.classList.add('hidden');
+  } else {
+    preview.classList.add('hidden');
+    textarea.classList.remove('hidden');
+  }
+  document.querySelectorAll('[data-drive-action="doc-mode"]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+}
+
+async function driveSaveDoc(id) {
+  const textarea = $('#driveDocText');
+  if (!textarea) return;
+  const status = $('#driveDocStatus');
+  try {
+    await api(`/api/drive/${encodeURIComponent(id)}/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: textarea.value })
+    });
+    if (status) status.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    toast('Document saved');
+    await driveLoad();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Page shell                                                          */
 /* ------------------------------------------------------------------ */
@@ -68,6 +441,7 @@ function renderDrive() {
   view.innerHTML = `
     ${pageHead('06', 'Cloud drive', 'Upload files and folders, browse shared material and control who can open it.',
       `<button class="btn" data-drive-action="new-folder">New folder</button>
+       <button class="btn" data-drive-action="new-doc">New document</button>
        <button class="btn" data-drive-action="upload-folder">Upload folder</button>
        <button class="btn primary" data-drive-action="upload-files">Upload files</button>`)}
     <div class="drive-bar">
@@ -79,6 +453,15 @@ function renderDrive() {
       </div>
       <div class="drive-bar-right">
         <span class="chip" id="driveCount">—</span>
+        <div class="drive-color-filter" id="driveColorFilter"></div>
+        <div class="drive-layout-toggle" role="group" aria-label="Layout">
+          <button class="icon-btn sm ${driveState.layout === 'grid' ? 'on' : ''}" data-drive-action="layout-grid" aria-label="Grid view" title="Grid view">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+          </button>
+          <button class="icon-btn sm ${driveState.layout === 'list' ? 'on' : ''}" data-drive-action="layout-list" aria-label="List view" title="List view">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
         <input type="search" class="drive-search" id="driveSearch" placeholder="Search all files"
           aria-label="Search all files" value="${esc(driveState.query)}">
       </div>
@@ -91,7 +474,8 @@ function renderDrive() {
     </div>
     <nav class="drive-crumbs" id="driveCrumbs" aria-label="Folder path"></nav>
     <section class="glass drive-card" id="driveCard">
-      <div class="table-scroll">
+      <div class="drive-grid-body hidden" id="driveGridBody"></div>
+      <div class="table-scroll" id="driveListWrap">
         <table class="data-table drive-table">
           <thead>
             <tr>
@@ -277,9 +661,13 @@ function driveTotals(items) {
 
 function driveVisibleItems() {
   if (driveState.view === 'trash') return driveState.items;
+  let items = driveState.items;
+  if (driveState.colorFilter) {
+    items = items.filter((item) => item.folderColor === driveState.colorFilter);
+  }
   const query = driveState.query.trim().toLowerCase();
-  if (!query) return driveState.items;
-  return driveState.items.filter((item) => String(item.name).toLowerCase().includes(query));
+  if (!query) return items;
+  return items.filter((item) => String(item.name).toLowerCase().includes(query));
 }
 
 function driveRenderRows() {
@@ -306,7 +694,19 @@ function driveRenderRows() {
   }
 
   const items = driveVisibleItems();
+
+  const gridBody = $('#driveGridBody');
+  const listWrap = $('#driveListWrap');
+  const isGrid = driveState.layout === 'grid' && driveState.view !== 'trash';
+  if (gridBody) {
+    gridBody.innerHTML = items.map(driveGridCardHtml).join('');
+    gridBody.classList.toggle('hidden', !isGrid);
+  }
+  if (listWrap) listWrap.classList.toggle('hidden', isGrid);
   body.innerHTML = items.map(driveRowHtml).join('');
+
+  const colorFilter = $('#driveColorFilter');
+  if (colorFilter) colorFilter.innerHTML = driveState.view === 'trash' ? '' : driveColorFilterHtml();
 
   const selection = $('#driveSelection');
   if (selection) {
@@ -374,6 +774,7 @@ function driveRowHtml(item) {
         <div class="drive-name">
           <span class="drive-icon ${isFolder ? 'folder' : ''}">${isFolder ? DRIVE_FOLDER_ICON : DRIVE_FILE_ICON}</span>
           <span class="drive-name-text">
+            ${isFolder && item.folderColor ? `<i class="drive-folder-dot" style="background:${driveColorCss(item.folderColor)}"></i>` : ''}
             <button class="drive-open" data-drive-action="open" data-id="${esc(item.id)}">${esc(item.name)}</button>
             ${showPath ? `<small class="drive-path">${esc(item.path || '')}</small>` : ''}
           </span>
@@ -384,14 +785,62 @@ function driveRowHtml(item) {
       <td>${isFolder ? '—' : driveFmtSize(item.size)}</td>
       <td class="drive-when">${esc(driveFmtDate(item.updatedAt))}</td>
       <td class="drive-actions">
+        ${driveIsEditable(item) && canEdit ? `<button class="btn sm" data-drive-action="edit" data-id="${esc(item.id)}">Edit</button>` : ''}
         ${isFolder ? '' : `<button class="btn sm" data-drive-action="download" data-id="${esc(item.id)}">Download</button>`}
         ${isFolder ? '' : `<button class="btn sm" data-drive-action="versions" data-id="${esc(item.id)}">History</button>`}
+        ${isFolder && canEdit ? `<button class="btn sm" data-drive-action="color" data-id="${esc(item.id)}">Colour</button>` : ''}
         ${canEdit ? `<button class="btn sm" data-drive-action="perms" data-id="${esc(item.id)}">Access</button>` : ''}
         ${canEdit ? `<button class="btn sm" data-drive-action="rename" data-id="${esc(item.id)}">Rename</button>` : ''}
         ${canEdit ? `<button class="btn sm" data-drive-action="move" data-id="${esc(item.id)}">Move</button>` : ''}
         ${canDelete ? `<button class="btn sm danger" data-drive-action="delete" data-id="${esc(item.id)}">Delete</button>` : ''}
       </td>
     </tr>`;
+}
+
+/* Google Drive 風格網格卡片：大圖示 + 類型標籤 + 名稱 + metadata。 */
+function driveGridCardHtml(item) {
+  const isFolder = item.type === 'folder';
+  const type = driveTypeInfo(item);
+  const colorClass = item.folderColor ? `fc-${esc(item.folderColor)}` : '';
+  const canEdit = item.access === 'owner' || item.access === 'editor';
+  const canDelete = item.access === 'owner';
+  const selected = driveState.selected.has(item.id);
+  const showPath = driveState.view === 'shared' || driveState.view === 'recent' || Boolean(driveState.searchQuery);
+
+  return `
+    <article class="drive-card-item ${selected ? 'selected' : ''} ${colorClass}" data-id="${esc(item.id)}">
+      <div class="drive-card-top">
+        <label class="drive-card-check">
+          <input type="checkbox" data-drive-select="${esc(item.id)}" ${selected ? 'checked' : ''} aria-label="Select ${esc(item.name)}">
+        </label>
+        <span class="drive-card-type type-${type.cls}">${isFolder ? DRIVE_FOLDER_ICON : type.label}</span>
+      </div>
+      <button class="drive-card-name" data-drive-action="open" data-id="${esc(item.id)}">${esc(item.name)}</button>
+      ${showPath ? `<small class="drive-card-path">${esc(item.path || '')}</small>` : ''}
+      <div class="drive-card-meta">
+        <span>${esc(driveFmtDate(item.updatedAt))}</span>
+        ${isFolder ? '' : `<span>· ${driveFmtSize(item.size)}</span>`}
+      </div>
+      <div class="drive-card-actions">
+        ${driveIsEditable(item) && canEdit ? `<button class="icon-btn sm" data-drive-action="edit" data-id="${esc(item.id)}" title="Edit"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>` : ''}
+        ${isFolder && canEdit ? `<button class="icon-btn sm" data-drive-action="color" data-id="${esc(item.id)}" title="Label color"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/></svg></button>` : ''}
+        ${canDelete ? `<button class="icon-btn sm danger" data-drive-action="delete" data-id="${esc(item.id)}" title="Delete"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button>` : ''}
+      </div>
+    </article>`;
+}
+
+function driveColorCss(id) {
+  const match = DRIVE_FOLDER_COLORS.find((entry) => entry.id === id);
+  return match ? match.css : 'var(--muted)';
+}
+
+function driveColorFilterHtml() {
+  const colors = DRIVE_FOLDER_COLORS.map((c) => {
+    const active = driveState.colorFilter === c.id;
+    return `<button class="drive-color-chip ${active ? 'active' : ''}" data-drive-action="filter-color" data-color="${c.id}"
+      title="Filter: ${c.label}" style="--chip: ${c.css}"></button>`;
+  }).join('');
+  return `<button class="drive-color-chip clear ${driveState.colorFilter ? 'active' : ''}" data-drive-action="filter-color" data-color="" title="Clear filter">✕</button>${colors}`;
 }
 
 function driveTrashRowHtml(item) {
@@ -567,6 +1016,46 @@ async function openDriveMove(item) {
   `);
 }
 
+/* 資料夾上色標籤：Google Drive 風格的顏色選擇器。 */
+function openDriveColor(item) {
+  if (!item) return;
+  const current = item.folderColor || '';
+  openModal(`
+    <h2>Label color</h2>
+    <p class="sub">${esc(item.name)}</p>
+    <div class="drive-color-picker">
+      ${DRIVE_FOLDER_COLORS.map((c) => `
+        <button class="drive-color-option ${current === c.id ? 'active' : ''}" data-drive-action="color-save" data-id="${esc(item.id)}" data-color="${c.id}"
+          title="${c.label}" style="background: ${c.css}">
+          ${current === c.id ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>' : ''}
+        </button>
+      `).join('')}
+      <button class="drive-color-option none ${!current ? 'active' : ''}" data-drive-action="color-save" data-id="${esc(item.id)}" data-color="" title="No color">
+        <span class="drive-color-none-line"></span>
+      </button>
+    </div>
+    <p class="field-hint">Colors help members visually group folders at a glance.</p>
+    <div class="actions">
+      <button class="btn" data-close>Close</button>
+    </div>
+  `);
+}
+
+async function driveColorSave(id, color) {
+  try {
+    await api(`/api/drive/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ folderColor: color || null })
+    });
+    closeModal();
+    toast(color ? 'Color applied' : 'Color removed');
+    await driveLoad();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
 function openDrivePermission(item) {
   drivePermDraft = {
     id: item.id,
@@ -651,15 +1140,33 @@ async function driveOpenItem(item) {
   }
   const url = apiUrl(`/api/drive/${encodeURIComponent(item.id)}/download?inline=1&token=${encodeURIComponent(app.token || '')}`);
   const mime = String(item.mime || '');
-  if (/^image\//.test(mime)) {
+  const type = driveTypeInfo(item);
+
+  if (type.cls === 'img' || /^image\//.test(mime)) {
     drivePreviewImage(item, url);
     return;
   }
-  if (mime === 'application/pdf') {
+  if (type.cls === 'video' || /^video\//.test(mime)) {
+    drivePreviewVideo(item, url);
+    return;
+  }
+  if (type.cls === 'audio' || /^audio\//.test(mime)) {
+    drivePreviewAudio(item, url);
+    return;
+  }
+  if (type.cls === 'pdf' || mime === 'application/pdf') {
     drivePreviewPdf(item, url);
     return;
   }
-  if (/^text\/|json|csv|markdown/.test(mime)) {
+  if (type.cls === 'sheet' || /\.xlsx?$|\.csv$/i.test(item.name || '')) {
+    drivePreviewDocument(item);
+    return;
+  }
+  if (type.cls === 'doc' || type.cls === 'slide' || /\.(docx?|pptx?)$/i.test(item.name || '')) {
+    drivePreviewDocument(item);
+    return;
+  }
+  if (type.cls === 'text' || /^text\/|json|markdown/.test(mime) || /\.txt$|\.md$|\.json$|\.csv$/i.test(item.name || '')) {
     drivePreviewText(item, url);
     return;
   }
@@ -700,12 +1207,94 @@ async function drivePreviewText(item, url) {
       <p class="sub">${esc(item.name)}</p>
       <pre class="drive-preview-text">${esc(text.slice(0, 20000))}</pre>
       <div class="actions">
+        ${driveCanEdit(item) && driveIsEditable(item) ? `<button class="btn" data-drive-action="edit" data-id="${esc(item.id)}">Edit</button>` : ''}
         <button class="btn" data-drive-action="download" data-id="${esc(item.id)}">Download</button>
         <button class="btn primary" data-close>Close</button>
       </div>
     `);
   } catch (e) {
     toast(e.message, true);
+  }
+}
+
+function drivePreviewVideo(item, url) {
+  openModal(`
+    <h2>Preview</h2>
+    <p class="sub">${esc(item.name)}</p>
+    <div class="drive-preview"><video controls playsinline preload="metadata" src="${esc(url)}"></video></div>
+    <div class="actions">
+      <button class="btn" data-drive-action="download" data-id="${esc(item.id)}">Download</button>
+      <button class="btn primary" data-close>Close</button>
+    </div>
+  `);
+}
+
+function drivePreviewAudio(item, url) {
+  openModal(`
+    <h2>Preview</h2>
+    <p class="sub">${esc(item.name)}</p>
+    <div class="drive-preview drive-preview-audio">
+      <div class="drive-audio-icon">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <audio controls preload="metadata" src="${esc(url)}"></audio>
+    </div>
+    <div class="actions">
+      <button class="btn" data-drive-action="download" data-id="${esc(item.id)}">Download</button>
+      <button class="btn primary" data-close>Close</button>
+    </div>
+  `);
+}
+
+/* Word / Excel / PowerPoint 由伺服器解壓抽取內容（唔靠外部 CDN），
+   拎到結構化資料後喺彈窗入面用原生 HTML 呈現。 */
+async function drivePreviewDocument(item) {
+  openModal(`
+    <h2>Preview</h2>
+    <p class="sub">${esc(item.name)}</p>
+    <p class="empty" id="driveDocLoading">Loading preview…</p>
+    <div class="actions">
+      <button class="btn" data-drive-action="download" data-id="${esc(item.id)}">Download</button>
+      <button class="btn primary" data-close>Close</button>
+    </div>
+  `);
+  try {
+    const data = await api(`/api/drive/${encodeURIComponent(item.id)}/preview`);
+    const sheetHtml = (sheets) => sheets.map((sheet) => `
+      <h3 class="drive-doc-heading">${esc(sheet.name)}</h3>
+      <div class="drive-preview-sheet">
+        <table>
+          <tbody>${sheet.rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>`).join('');
+    const bodyHtml =
+      data.kind === 'sheet' ? sheetHtml(data.sheets || [])
+        : data.kind === 'doc' ? `<div class="drive-preview-doc">${(data.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>`
+          : data.kind === 'slides' ? `<div class="drive-preview-doc">${(data.slides || []).map((slide) => `
+              <div class="drive-slide">
+                <span class="drive-slide-no">${slide.index}</span>
+                <div>${(slide.lines || []).map((line) => `<p>${esc(line)}</p>`).join('') || '<p class="muted">No text on this slide</p>'}</div>
+              </div>`).join('')}</div>`
+            : `<pre class="drive-preview-text">${esc(data.text || '')}</pre>`;
+    openModal(`
+      <h2>Preview</h2>
+      <p class="sub">${esc(item.name)}</p>
+      ${bodyHtml}
+      <div class="actions">
+        <button class="btn" data-drive-action="download" data-id="${esc(item.id)}">Download</button>
+        <button class="btn primary" data-close>Close</button>
+      </div>
+    `);
+  } catch (e) {
+    openModal(`
+      <h2>Preview</h2>
+      <p class="sub">${esc(item.name)}</p>
+      <p class="empty">${esc(e.message || 'Preview is not available for this file.')}</p>
+      <div class="actions">
+        <button class="btn" data-drive-action="download" data-id="${esc(item.id)}">Download</button>
+        <button class="btn primary" data-close>Close</button>
+      </div>
+    `);
   }
 }
 
@@ -1156,6 +1745,21 @@ document.addEventListener('click', (event) => {
     case 'new-folder':
       openDriveNewFolder();
       break;
+    case 'new-doc':
+      openDriveDocTemplates();
+      break;
+    case 'new-doc-create':
+      driveCreateDoc(target.dataset.tpl || '');
+      break;
+    case 'edit':
+      if (item) openDriveEditor(item);
+      break;
+    case 'doc-mode':
+      driveDocMode(target.dataset.mode || 'edit');
+      break;
+    case 'doc-save':
+      driveSaveDoc(id);
+      break;
     case 'upload-files': {
       if (driveState.view !== 'mine') { toast('Switch to My files to upload', true); break; }
       const input = $('#driveFiles');
@@ -1249,6 +1853,28 @@ document.addEventListener('click', (event) => {
     }
     case 'copy-link':
       driveCopyLink(id);
+      break;
+    case 'layout-grid':
+      driveState.layout = 'grid';
+      localStorage.setItem('driveLayout', 'grid');
+      driveRenderRows();
+      break;
+    case 'layout-list':
+      driveState.layout = 'list';
+      localStorage.setItem('driveLayout', 'list');
+      driveRenderRows();
+      break;
+    case 'filter-color': {
+      const color = target.dataset.color || '';
+      driveState.colorFilter = color;
+      driveRenderRows();
+      break;
+    }
+    case 'color':
+      if (item) openDriveColor(item);
+      break;
+    case 'color-save':
+      driveColorSave(id, target.dataset.color || '');
       break;
     default:
       break;

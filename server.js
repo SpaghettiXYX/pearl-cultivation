@@ -18,6 +18,7 @@ const fsp = fs.promises;
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 
 const PORT = Number(process.env.PORT || 8000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -2572,6 +2573,9 @@ const MAX_DRIVE_UPLOAD = 32 * 1024 * 1024;
 const DRIVE_VISIBILITY = ['private', 'restricted', 'public'];
 const DRIVE_ROLES = ['viewer', 'editor'];
 const DRIVE_ACCESS_RANK = { viewer: 1, editor: 2, owner: 3 };
+/* 資料夾顏色標籤（Google Drive 風格），只接受固定清單避免前端亂傳值。 */
+const DRIVE_COLOR_IDS = new Set(['sun', 'teal', 'sky', 'coral', 'green', 'violet',
+  'rose', 'brown', 'grey', 'navy', 'orange', 'lime', 'red']);
 
 const DRIVE_MIME = {
   '.pdf': 'application/pdf',
@@ -2798,6 +2802,7 @@ function driveItem(node, user, access) {
     })) : null,
     size: node.type === 'file' ? Number(node.size || 0) : 0,
     mime: node.mime || '',
+    folderColor: DRIVE_COLOR_IDS.has(node.folderColor) ? node.folderColor : null,
     access: role,
     path: drivePathText(node),
     hasShare: Boolean(node.shareToken),
@@ -2870,6 +2875,43 @@ async function driveTrimVersions(node) {
   for (const version of extra) {
     await fsp.unlink(driveVersionPath(node.id, version.id)).catch(() => {});
   }
+}
+
+/* 以新內容取代檔案：舊內容自動留一份版本，供「歷史」還原。
+   上傳新版本同線上編輯器儲存都行同一條路。 */
+async function driveReplaceContent(node, buf, user, incomingName) {
+  const currentPath = path.join(DRIVE_DIR, node.id);
+  let currentExists = true;
+  try {
+    await fsp.stat(currentPath);
+  } catch {
+    currentExists = false;
+  }
+  const versions = Array.isArray(node.versions) ? node.versions.slice() : [];
+  if (currentExists) {
+    const versionId = uid();
+    await fsp.mkdir(path.join(DRIVE_VERSION_DIR, node.id), { recursive: true });
+    await fsp.rename(currentPath, driveVersionPath(node.id, versionId));
+    versions.unshift({
+      id: versionId,
+      size: Number(node.size || 0),
+      mime: node.mime || '',
+      at: node.updatedAt || node.createdAt || nowIso(),
+      by: node.updatedBy || node.owner || ''
+    });
+  }
+  await fsp.mkdir(DRIVE_DIR, { recursive: true });
+  await fsp.writeFile(currentPath, buf);
+  if (incomingName && incomingName !== node.name) {
+    node.name = driveUniqueName(node.parentId, incomingName, node.id);
+  }
+  node.size = buf.length;
+  node.mime = DRIVE_MIME[path.extname(node.name).toLowerCase()] || node.mime || 'application/octet-stream';
+  node.versions = versions;
+  await driveTrimVersions(node);
+  node.updatedAt = nowIso();
+  node.updatedBy = driveEmail(user);
+  return node;
 }
 
 /* ------------------------------------------------------------------ */
@@ -5456,6 +5498,210 @@ function parseIcsEvents(text) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Cloud drive previews (zero-dependency: zip + Office XML)             */
+/* ------------------------------------------------------------------ */
+
+/* 讀 ZIP 中央目錄：docx / xlsx / pptx 都係 zip 容器，唔想加外部依賴，
+   用 Node 內建 zlib 解壓再抽 XML 文字。 */
+function zipDirectory(buf) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i -= 1) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return null;
+  const count = buf.readUInt16LE(eocd + 10);
+  const start = buf.readUInt32LE(eocd + 16);
+  const entries = new Map();
+  let p = start;
+  for (let i = 0; i < count && p + 46 <= buf.length; i += 1) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(p + 10);
+    const compSize = buf.readUInt32LE(p + 20);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const localOffset = buf.readUInt32LE(p + 42);
+    const name = buf.toString('utf8', p + 46, p + 46 + nameLen);
+    entries.set(name, { method, compSize, localOffset });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+function zipReadEntry(buf, entry) {
+  if (!entry) return null;
+  const p = entry.localOffset;
+  if (p + 30 > buf.length || buf.readUInt32LE(p) !== 0x04034b50) return null;
+  const nameLen = buf.readUInt16LE(p + 26);
+  const extraLen = buf.readUInt16LE(p + 28);
+  const from = p + 30 + nameLen + extraLen;
+  const data = buf.subarray(from, from + entry.compSize);
+  if (entry.method === 0) return data;
+  if (entry.method === 8) {
+    try { return zlib.inflateRawSync(data); } catch { return null; }
+  }
+  return null;
+}
+
+function zipReadText(buf, entries, name) {
+  const data = zipReadEntry(buf, entries.get(name));
+  return data ? data.toString('utf8') : null;
+}
+
+function xmlDecodeText(value) {
+  return String(value || '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function xmlRunsText(fragment) {
+  const parts = [];
+  const re = /<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/g;
+  let m;
+  while ((m = re.exec(fragment))) parts.push(xmlDecodeText(m[1]));
+  return parts.join('');
+}
+
+function docxPreviewText(buf) {
+  const entries = zipDirectory(buf);
+  if (!entries) return null;
+  const xml = zipReadText(buf, entries, 'word/document.xml');
+  if (!xml) return null;
+  const paragraphs = [];
+  const blocks = xml.split(/<\/(?:w:)?p>/);
+  for (const block of blocks) {
+    const normalised = block
+      .replace(/<(?:w:)?tab\b[^>]*\/>/g, '\t')
+      .replace(/<(?:w:)?br\b[^>]*\/>/g, '\n');
+    const text = xmlRunsText(normalised).replace(/\n{3,}/g, '\n\n').trim();
+    if (text) paragraphs.push(text);
+  }
+  return paragraphs.length ? paragraphs.slice(0, 400) : null;
+}
+
+function xlsxColumnIndex(ref) {
+  const match = /^([A-Z]+)/i.exec(String(ref || ''));
+  if (!match) return 0;
+  let n = 0;
+  for (const ch of match[1].toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+
+function xlsxSheetRows(xml, shared, maxRows, maxCols) {
+  const rows = [];
+  const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+  let rowMatch;
+  while ((rowMatch = rowRe.exec(xml)) && rows.length < maxRows) {
+    const cells = [];
+    const cellRe = /<c\b([^>]*)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    let cellMatch;
+    while ((cellMatch = cellRe.exec(rowMatch[1])) && cells.length < maxCols * 3) {
+      const attrs = cellMatch[1] || '';
+      const inner = cellMatch[2] || '';
+      const ref = /r="([^"]+)"/.exec(attrs);
+      const type = /t="([^"]+)"/.exec(attrs);
+      const index = ref ? xlsxColumnIndex(ref[1]) : cells.length;
+      if (index >= maxCols) continue;
+      let value = '';
+      if (type && type[1] === 's') {
+        const idx = Number((/<v>([\s\S]*?)<\/v>/.exec(inner) || [])[1]);
+        value = Number.isFinite(idx) ? (shared[idx] || '') : '';
+      } else if (type && type[1] === 'inlineStr') {
+        value = xmlRunsText(inner);
+      } else {
+        const raw = (/<v>([\s\S]*?)<\/v>/.exec(inner) || [])[1];
+        value = raw ? xmlDecodeText(raw) : '';
+      }
+      cells[index] = value;
+    }
+    rows.push(Array.from({ length: maxCols }, (_, i) => cells[i] || ''));
+  }
+  return rows;
+}
+
+function xlsxPreviewSheets(buf) {
+  const entries = zipDirectory(buf);
+  if (!entries) return null;
+  const sharedXml = zipReadText(buf, entries, 'xl/sharedStrings.xml') || '';
+  const shared = [];
+  for (const block of sharedXml.split('<si').slice(1)) shared.push(xmlRunsText(block));
+  const relsXml = zipReadText(buf, entries, 'xl/_rels/workbook.xml.rels') || '';
+  const relMap = new Map();
+  for (const m of relsXml.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
+    const id = /Id="([^"]+)"/.exec(m[1]);
+    const target = /Target="([^"]+)"/.exec(m[1]);
+    if (id && target) relMap.set(id[1], target[1]);
+  }
+  const workbook = zipReadText(buf, entries, 'xl/workbook.xml') || '';
+  const sheets = [];
+  for (const tag of workbook.match(/<sheet\b[^>]*>/g) || []) {
+    const name = (/name="([^"]*)"/.exec(tag) || [])[1];
+    const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1];
+    const target = (rid && relMap.get(rid)) || '';
+    const path = target
+      ? (/^\/?xl\//.test(target) ? target.replace(/^\//, '') : `xl/${target.replace(/^\.\//, '')}`)
+      : '';
+    const xml = path ? zipReadText(buf, entries, path) : null;
+    if (!xml) continue;
+    sheets.push({ name: xmlDecodeText(name || `Sheet ${sheets.length + 1}`), rows: xlsxSheetRows(xml, shared, 200, 24) });
+    if (sheets.length >= 3) break;
+  }
+  return sheets.length ? sheets : null;
+}
+
+function pptxPreviewSlides(buf) {
+  const entries = zipDirectory(buf);
+  if (!entries) return null;
+  const slides = [];
+  const names = [...entries.keys()]
+    .map((name) => ({ name, n: Number((/^ppt\/slides\/slide(\d+)\.xml$/.exec(name) || [])[1]) }))
+    .filter((item) => Number.isFinite(item.n))
+    .sort((a, b) => a.n - b.n);
+  for (const item of names) {
+    const xml = zipReadText(buf, entries, item.name);
+    if (!xml) continue;
+    const lines = [];
+    const re = /<(?:a:)?t\b[^>]*>([\s\S]*?)<\/(?:a:)?t>/g;
+    let m;
+    while ((m = re.exec(xml))) {
+      const text = xmlDecodeText(m[1]).trim();
+      if (text) lines.push(text);
+    }
+    slides.push({ index: slides.length + 1, lines });
+    if (slides.length >= 40) break;
+  }
+  return slides.length ? slides : null;
+}
+
+function csvPreviewRows(text) {
+  const rows = [];
+  for (const line of String(text || '').split(/\r?\n/).slice(0, 200)) {
+    if (!line.trim()) continue;
+    const cells = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') { cell += '"'; i += 1; }
+        else if (ch === '"') quoted = false;
+        else cell += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { cells.push(cell); cell = ''; }
+      else cell += ch;
+    }
+    cells.push(cell);
+    rows.push(cells.slice(0, 24));
+  }
+  return rows;
+}
+
+/* ------------------------------------------------------------------ */
 /* Cloud drive routes                                                  */
 /* ------------------------------------------------------------------ */
 
@@ -5635,6 +5881,43 @@ async function handleDrive(req, res, url, pathname, user) {
     return json(res, 200, { ok: true, rev: db.driveRev, node: driveItem(node, user, 'owner') });
   }
 
+  /* ---- 新增文字文件（線上編輯器用；JSON 提交，方便前端直接寫內容） ---- */
+  if (pathname === '/api/drive/document' && method === 'POST') {
+    const body = await readJson(req);
+    const name = driveCleanName(body.name || 'Untitled.md');
+    if (!name) return fail(res, 400, 'File name is required');
+    const content = typeof body.content === 'string' ? body.content : '';
+    const buf = Buffer.from(content, 'utf8');
+    if (buf.length > 512 * 1024) return fail(res, 413, 'Document is too large');
+    const parentId = body.parentId || null;
+    if (parentId) {
+      const parent = driveById(parentId);
+      if (!parent || parent.type !== 'folder' || parent.deletedAt) return fail(res, 404, 'Parent folder not found');
+      if (!driveCanWrite(driveAccess(parent, user))) return fail(res, 403, 'You cannot add files to this folder');
+    }
+    const id = uid();
+    await fsp.mkdir(DRIVE_DIR, { recursive: true });
+    await fsp.writeFile(path.join(DRIVE_DIR, id), buf);
+    const node = {
+      id,
+      name: driveUniqueName(parentId, name),
+      type: 'file',
+      parentId,
+      owner: driveEmail(user),
+      visibility: 'restricted',
+      members: [],
+      size: buf.length,
+      mime: DRIVE_MIME[path.extname(name).toLowerCase()] || 'text/markdown; charset=utf-8',
+      createdAt: nowIso(),
+      updatedAt: nowIso()
+    };
+    db.drive.push(node);
+    scheduleSave();
+    logEvent('drive', `Document created: ${node.name}`);
+    driveChanged('create', { id: node.id, parentId: node.parentId });
+    return json(res, 200, { ok: true, rev: db.driveRev, node: driveItem(node, user, 'owner') });
+  }
+
   /* ---- 已存在項目的子路由 ---- */
   const downloadMatch = pathname.match(/^\/api\/drive\/([a-f0-9]{6,32})\/download$/);
   if (downloadMatch && method === 'GET') {
@@ -5643,6 +5926,49 @@ async function handleDrive(req, res, url, pathname, user) {
     if (!driveAccess(node, user)) return fail(res, 403, 'You do not have access to this file');
     if (node.type !== 'file') return fail(res, 400, 'Folders cannot be downloaded');
     return streamDriveFile(res, node, url.searchParams.get('download') === '1');
+  }
+
+  const previewMatch = pathname.match(/^\/api\/drive\/([a-f0-9]{6,32})\/preview$/);
+  if (previewMatch && method === 'GET') {
+    const node = driveById(previewMatch[1]);
+    if (!node || node.deletedAt) return fail(res, 404, 'Item not found');
+    if (!driveAccess(node, user)) return fail(res, 403, 'You do not have access to this file');
+    if (node.type !== 'file') return fail(res, 400, 'Folders cannot be previewed');
+    const ext = path.extname(node.name || '').toLowerCase();
+    const mime = String(node.mime || '');
+    let buf;
+    try {
+      buf = await fsp.readFile(path.join(DRIVE_DIR, node.id));
+    } catch {
+      return fail(res, 404, 'File data is missing from storage');
+    }
+    if (buf.length > 24 * 1024 * 1024) return fail(res, 413, 'This file is too large to preview');
+
+    if (ext === '.docx') {
+      const paragraphs = docxPreviewText(buf);
+      if (!paragraphs) return fail(res, 415, 'This document has no readable text');
+      return json(res, 200, { ok: true, kind: 'doc', paragraphs });
+    }
+    if (ext === '.xlsx') {
+      const sheets = xlsxPreviewSheets(buf);
+      if (!sheets) return fail(res, 415, 'This spreadsheet cannot be read');
+      return json(res, 200, { ok: true, kind: 'sheet', sheets });
+    }
+    if (ext === '.pptx') {
+      const slides = pptxPreviewSlides(buf);
+      if (!slides) return fail(res, 415, 'This presentation cannot be read');
+      return json(res, 200, { ok: true, kind: 'slides', slides });
+    }
+    if (ext === '.csv') {
+      const text = buf.toString('utf8');
+      return json(res, 200, { ok: true, kind: 'sheet', sheets: [{ name: node.name, rows: csvPreviewRows(text) }] });
+    }
+    const looksText = /^text\//.test(mime) || /\.(txt|md|markdown|json|log|ya?ml|html?|css|js|ts|py|sh|ini|conf|sql)$/i.test(node.name || '');
+    if (looksText) {
+      const text = buf.toString('utf8');
+      return json(res, 200, { ok: true, kind: 'text', text: text.slice(0, 200000) });
+    }
+    return fail(res, 415, 'Preview is not available for this file type');
   }
 
   const permissionMatch = pathname.match(/^\/api\/drive\/([a-f0-9]{6,32})\/permission$/);
@@ -5723,37 +6049,27 @@ async function handleDrive(req, res, url, pathname, user) {
     if (node.type !== 'file') return fail(res, 400, 'Only files have versions');
     const buf = await readBody(req, MAX_DRIVE_UPLOAD);
     if (!buf.length) return fail(res, 400, 'The uploaded file is empty');
-    const currentPath = path.join(DRIVE_DIR, node.id);
-    let currentExists = true;
-    try {
-      await fsp.stat(currentPath);
-    } catch {
-      currentExists = false;
-    }
-    const versions = Array.isArray(node.versions) ? node.versions.slice() : [];
-    if (currentExists) {
-      const versionId = uid();
-      await fsp.mkdir(path.join(DRIVE_VERSION_DIR, node.id), { recursive: true });
-      await fsp.rename(currentPath, driveVersionPath(node.id, versionId));
-      versions.unshift({
-        id: versionId,
-        size: Number(node.size || 0),
-        mime: node.mime || '',
-        at: node.updatedAt || node.createdAt || nowIso(),
-        by: node.updatedBy || node.owner || ''
-      });
-    }
-    await fsp.writeFile(currentPath, buf);
-    const incoming = driveCleanName(url.searchParams.get('name'));
-    if (incoming && incoming !== node.name) node.name = driveUniqueName(node.parentId, incoming, node.id);
-    node.size = buf.length;
-    node.mime = DRIVE_MIME[path.extname(node.name).toLowerCase()] || node.mime || 'application/octet-stream';
-    node.versions = versions;
-    await driveTrimVersions(node);
-    node.updatedAt = nowIso();
-    node.updatedBy = driveEmail(user);
+    await driveReplaceContent(node, buf, user, driveCleanName(url.searchParams.get('name')));
     scheduleSave();
     logEvent('drive', `New version of ${node.name}`);
+    driveChanged('version', { id: node.id });
+    return json(res, 200, { ok: true, rev: db.driveRev, node: driveItem(node, user), versions: driveVersionList(node) });
+  }
+
+  /* ---- 線上編輯器儲存（JSON 文字內容，自動保留舊版本） ---- */
+  const saveMatch = pathname.match(/^\/api\/drive\/([a-f0-9]{6,32})\/save$/);
+  if (saveMatch && method === 'POST') {
+    const node = driveById(saveMatch[1]);
+    if (!node || node.deletedAt) return fail(res, 404, 'Item not found');
+    if (!driveCanWrite(driveAccess(node, user))) return fail(res, 403, 'You cannot edit this file');
+    if (node.type !== 'file') return fail(res, 400, 'Only files can be edited');
+    const body = await readJson(req);
+    const content = typeof body.content === 'string' ? body.content : '';
+    const buf = Buffer.from(content, 'utf8');
+    if (buf.length > 512 * 1024) return fail(res, 413, 'Document is too large');
+    await driveReplaceContent(node, buf, user, driveCleanName(body.name));
+    scheduleSave();
+    logEvent('drive', `Document saved: ${node.name}`);
     driveChanged('version', { id: node.id });
     return json(res, 200, { ok: true, rev: db.driveRev, node: driveItem(node, user), versions: driveVersionList(node) });
   }
@@ -5852,10 +6168,21 @@ async function handleDrive(req, res, url, pathname, user) {
       if (!name) return fail(res, 400, 'Name is required');
       node.name = driveUniqueName(node.parentId, name, node.id);
     }
+    /* 顏色標籤：只有資料夾用得上，傳 null / 空字串代表清除。 */
+    const hasColor = Object.prototype.hasOwnProperty.call(body, 'folderColor');
+    if (hasColor) {
+      const color = body.folderColor === null || body.folderColor === ''
+        ? null
+        : String(body.folderColor);
+      if (color !== null && (!DRIVE_COLOR_IDS.has(color) || node.type !== 'folder')) {
+        return fail(res, 400, 'That colour label cannot be applied here');
+      }
+      node.folderColor = color;
+    }
     node.updatedAt = nowIso();
     scheduleSave();
-    logEvent('drive', `${hasParent ? 'Moved' : 'Renamed'}: ${node.name}`);
-    driveChanged(hasParent ? 'move' : 'rename', { id: node.id, parentId: node.parentId });
+    logEvent('drive', `${hasColor ? 'Colour label' : hasParent ? 'Moved' : 'Renamed'}: ${node.name}`);
+    driveChanged(hasColor ? 'color' : hasParent ? 'move' : 'rename', { id: node.id, parentId: node.parentId });
     return json(res, 200, { ok: true, rev: db.driveRev, node: driveItem(node, user) });
   }
 

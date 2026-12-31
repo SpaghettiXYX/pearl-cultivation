@@ -1723,6 +1723,112 @@ input[readonly]:focus { box-shadow: none; border-color: var(--line-strong); }
 .drive-preview iframe { width: 100%; height: 62vh; border: 0; background: #fff; }
 .drive-preview-text { max-height: 56vh; margin: 8px 0 4px; padding: 14px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .75); color: var(--ink); font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 
+/* ---------------- cloud drive: grid + color labels ---------------- */
+
+.drive-layout-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.4); }
+.drive-layout-toggle .icon-btn { border: 0; background: transparent; padding: 5px; border-radius: 8px; color: var(--muted); }
+.drive-layout-toggle .icon-btn.on { background: var(--teal-soft); color: var(--teal-deep); }
+
+.drive-grid-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; padding: 6px 4px 10px; }
+
+.drive-card-item { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255,255,255,.65); transition: box-shadow .15s, transform .12s, border-color .15s; }
+.drive-card-item:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); border-color: var(--line-strong); }
+.drive-card-item.selected { border-color: var(--teal); background: var(--teal-soft); }
+
+.drive-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.drive-card-check input { width: 15px; height: 15px; accent-color: var(--teal); cursor: pointer; margin: 2px 0 0; }
+
+.drive-card-type { display: grid; place-items: center; width: 56px; height: 56px; margin-left: auto; border-radius: 14px; font-size: 11px; font-weight: 800; letter-spacing: .08em; font-family: var(--sans); }
+.drive-card-type.type-folder { background: var(--sun-soft); color: var(--sun); width: 56px; height: 48px; }
+.drive-card-type.type-img { background: var(--sky-soft); color: var(--sky); }
+.drive-card-type.type-video { background: var(--coral-soft); color: var(--coral-deep); }
+.drive-card-type.type-audio { background: var(--sun-soft); color: var(--sun); }
+.drive-card-type.type-pdf { background: var(--danger-soft); color: var(--danger); }
+.drive-card-type.type-sheet { background: var(--ok-soft); color: var(--ok); }
+.drive-card-type.type-doc { background: var(--teal-soft); color: var(--teal-deep); }
+.drive-card-type.type-slide { background: var(--warn-soft); color: var(--warn); }
+.drive-card-type.type-zip { background: rgba(138,106,74,.14); color: #8a6a4a; }
+.drive-card-type.type-code, .drive-card-type.type-text { background: rgba(19,50,45,.08); color: var(--ink-2); }
+.drive-card-type.type-file { background: rgba(19,50,45,.06); color: var(--muted); }
+
+.drive-card-name { display: block; width: 100%; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.6em; }
+.drive-card-name:hover { color: var(--teal-deep); text-decoration: underline; }
+.drive-card-path { color: var(--muted); font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drive-card-meta { display: flex; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.drive-card-actions { display: flex; gap: 4px; justify-content: flex-end; opacity: 0; transition: opacity .15s; }
+.drive-card-item:hover .drive-card-actions, .drive-card-item.selected .drive-card-actions { opacity: 1; }
+.drive-card-actions .icon-btn { padding: 5px; border-radius: 8px; color: var(--muted); }
+.drive-card-actions .icon-btn:hover { background: var(--teal-soft); color: var(--teal-deep); }
+.drive-card-actions .icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+/* 資料夾上色標籤：整張卡片左側色條 + 微底色。 */
+.drive-card-item.fc-sun    { border-left: 3px solid var(--sun); }
+.drive-card-item.fc-teal   { border-left: 3px solid var(--teal); }
+.drive-card-item.fc-sky    { border-left: 3px solid var(--sky); }
+.drive-card-item.fc-coral  { border-left: 3px solid var(--coral); }
+.drive-card-item.fc-green  { border-left: 3px solid var(--ok); }
+.drive-card-item.fc-violet { border-left: 3px solid #7a6fc4; }
+.drive-card-item.fc-rose   { border-left: 3px solid #c45a8a; }
+.drive-card-item.fc-brown  { border-left: 3px solid #8a6a4a; }
+.drive-card-item.fc-grey   { border-left: 3px solid var(--muted); }
+.drive-card-item.fc-navy   { border-left: 3px solid #2b4a6f; }
+.drive-card-item.fc-orange { border-left: 3px solid #e08a3a; }
+.drive-card-item.fc-lime   { border-left: 3px solid #7fb04a; }
+.drive-card-item.fc-red    { border-left: 3px solid var(--danger); }
+
+.drive-color-filter { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.drive-color-chip { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); background: var(--chip, var(--muted)); cursor: pointer; padding: 0; transition: transform .12s; }
+.drive-color-chip:hover { transform: scale(1.2); }
+.drive-color-chip.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--teal); }
+.drive-color-chip.clear { background: transparent; border: 2px solid var(--line-strong); font-size: 10px; color: var(--muted); display: grid; place-items: center; }
+
+.drive-color-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.drive-color-option { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); cursor: pointer; display: grid; place-items: center; transition: transform .12s, box-shadow .12s; }
+.drive-color-option:hover { transform: scale(1.1); }
+.drive-color-option.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--teal); }
+.drive-color-option.none { background: repeating-linear-gradient(45deg, #e8e8e8, #e8e8e8 4px, #fff 4px, #fff 8px); }
+.drive-color-none-line { width: 20px; height: 2px; background: var(--line-strong); transform: rotate(-20deg); }
+
+.drive-preview-sheet { max-height: 62vh; overflow: auto; margin: 8px 0 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.drive-preview-sheet table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.drive-preview-sheet th, .drive-preview-sheet td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.drive-preview-sheet thead th { background: var(--teal-soft); color: var(--teal-deep); font-weight: 700; font-size: 11px; }
+
+.drive-preview-audio { flex-direction: column; padding: 24px; }
+.drive-preview-audio audio { width: 100%; margin-top: 14px; }
+.drive-audio-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--sun-soft); color: var(--sun); }
+
+/* 清單檢視的資料夾顏色點。 */
+.drive-folder-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+
+/* Office／PDF 預覽：Word 段落、簡報分頁。 */
+.drive-preview-doc { max-height: 60vh; margin: 8px 0 4px; padding: 18px 20px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .8); line-height: 1.65; }
+.drive-preview-doc p { margin: 0 0 8px; font-size: 13.5px; }
+.drive-preview-doc h2, .drive-preview-doc h3, .drive-preview-doc h4 { margin: 14px 0 6px; }
+.drive-doc-heading { margin: 4px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.drive-slide { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.drive-slide:last-child { border-bottom: 0; }
+.drive-slide-no { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--teal-soft); color: var(--teal-deep); font-size: 11px; font-weight: 700; }
+
+/* 新增文件：模板卡。 */
+.drive-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.drive-tpl { display: grid; gap: 4px; padding: 12px 14px; text-align: left; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .6); color: var(--ink); cursor: pointer; transition: border-color .15s, transform .12s, box-shadow .15s; }
+.drive-tpl:hover { border-color: var(--teal); box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+.drive-tpl b { font-size: 13.5px; font-weight: 700; }
+.drive-tpl small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+
+/* 線上文件編輯器。 */
+.drive-editor-toolbar { display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; }
+.drive-editor-toolbar .btn.sm.active { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-deep); }
+.drive-editor-status { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.drive-editor { width: 100%; min-height: 46vh; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .85); color: var(--ink); font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.drive-editor:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
+
+@media (max-width: 720px) {
+  .drive-grid-body { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .drive-card-type { width: 44px; height: 44px; }
+}
+
 /* ================================================================ */
 /*  Sidebar shell (desktop rail + mobile drawer)                     */
 /* ================================================================ */
