@@ -1221,6 +1221,36 @@
 
   /* ---- account class + student card ---- */
   zh['Class & student card'] = '班級與學生卡';
+  zh['Link card'] = '綁定學生卡';
+  zh['Link student cards'] = '綁定學生卡';
+  zh['Scan a card with the reader or type the number, then press Enter. Students cannot link their own card.'] = '用讀卡器拍卡或直接輸入卡號，按 Enter 即完成。學生不可自行綁定。';
+  zh['Class editing'] = '班級修改權限';
+  zh['Allow students to edit their class details themselves'] = '允許學生自行修改班級資料';
+  zh["When off, a student's change is saved as a request and a teacher must approve it."] = '關閉時，學生的修改會變成申請，需老師批准後才生效。';
+  zh['Link a card'] = '綁定一張卡';
+  zh['Card UID'] = '卡號';
+  zh['Unlink card'] = '解除綁定';
+  zh['Pending class change requests'] = '待批班級修改申請';
+  zh['No pending requests'] = '暫無待批申請';
+  zh['Currently linked'] = '目前綁定';
+  zh['No card linked yet.'] = '尚未綁定學生卡';
+  zh['Select an account first'] = '請先選擇帳戶';
+  zh['Card linked'] = '已綁定卡';
+  zh['Card unlinked'] = '已解除綁定';
+  zh['Approve'] = '批准';
+  zh['Reject'] = '拒絕';
+  zh['Class change approved'] = '已批准班級修改';
+  zh['Request rejected'] = '已拒絕申請';
+  zh['Unlink this card from the account?'] = '要解除此帳戶的學生卡綁定嗎？';
+  zh['Students may edit their class details'] = '學生可自行修改班級';
+  zh['Class changes now need approval'] = '班級修改改為需要審批';
+  zh['Not linked'] = '未綁定';
+  zh['Your class change is waiting for a teacher to approve it.'] = '你的班級修改正等待老師批准。';
+  zh['Changes are saved immediately.'] = '修改會即時生效。';
+  zh['A change is sent to a teacher and only applies after approval.'] = '修改會送交老師，批准後才生效。';
+  zh['Request sent — a teacher will approve it'] = '已提交申請，等待老師批准';
+  zh['student'] = '學生';
+  zh['card'] = '卡';
   zh['Class (optional)'] = '班別（可留空）';
   zh['Class no. (optional)'] = '班號（可留空）';
   zh['Linked student card (optional)'] = '連結學生卡（可留空）';

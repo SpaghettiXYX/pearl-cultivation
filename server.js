@@ -299,6 +299,17 @@ function applyProfilePatch(email, body) {
   return profileOf(key);
 }
 
+/* 學生可否自己改班級（後台開關）；關閉時改動要老師批准。 */
+function classSelfEditEnabled() {
+  return Boolean(db.settings && db.settings.classSelfEdit);
+}
+
+/* 該帳戶是否有待批的班級修改申請。 */
+function pendingClassRequestOf(email) {
+  const key = String(email || '').toLowerCase();
+  return (db.classRequests || []).find((r) => r.email === key && r.status === 'pending') || null;
+}
+
 /* 帳戶對應的學生卡 uid；未綁定就冇資格簽到或玩遊戲。 */
 function memberUidOf(user) {
   if (!user) return null;
@@ -494,6 +505,8 @@ function publicUser(email) {
     className: profile.className,
     classNo: profile.classNo,
     studentUid: profile.studentUid,
+    classSelfEdit: classSelfEditEnabled(),
+    classRequestPending: Boolean(pendingClassRequestOf(account.email)),
     frame: gear.frame,
     title: gear.title,
     avatar: userAvatar(account.email),
@@ -543,7 +556,8 @@ const db = {
     maxExtends: 3,
     warningSeconds: 120,
     sessionMinutes: 10,
-    adminSessionMinutes: 30
+    adminSessionMinutes: 30,
+    classSelfEdit: false
   },
   checklistTemplates: DEFAULT_CHECKLIST.map((item) => ({ ...item })),
   waterChange: null,
@@ -569,7 +583,8 @@ const db = {
   platformApps: [],
   platformData: {},
   platformLayouts: {},
-  societyAccounts: []
+  societyAccounts: [],
+  classRequests: []
 };
 
 function normalizeColor(value, fallback) {
@@ -1120,6 +1135,7 @@ async function writeStore() {
       accountPins: db.accountPins,
       accountSecrets: db.accountSecrets,
       userProfiles: db.userProfiles,
+      classRequests: db.classRequests.slice(-200),
       pointAwards: db.pointAwards.slice(0, 500),
       checkins: db.checkins.slice(-2000),
       gameRuns: db.gameRuns.slice(-2000),
@@ -1193,6 +1209,9 @@ async function loadStore() {
     if (saved.accountPins && typeof saved.accountPins === 'object') db.accountPins = saved.accountPins;
     if (saved.accountSecrets && typeof saved.accountSecrets === 'object') db.accountSecrets = saved.accountSecrets;
     if (saved.userProfiles && typeof saved.userProfiles === 'object') db.userProfiles = saved.userProfiles;
+    if (Array.isArray(saved.classRequests)) {
+      db.classRequests = saved.classRequests.filter((r) => r && r.id && r.email);
+    }
     if (Array.isArray(saved.pointAwards)) db.pointAwards = saved.pointAwards.filter((a) => a && a.id && a.uid);
     if (Array.isArray(saved.checkins)) db.checkins = saved.checkins.filter((c) => c && c.uid && c.date);
     if (Array.isArray(saved.gameRuns)) db.gameRuns = saved.gameRuns.filter((g) => g && g.uid && g.date);
@@ -3306,6 +3325,34 @@ async function handleApi(req, res, url, pathname) {
   if (pathname === '/api/me/profile' && method === 'POST') {
     if (!user) return fail(res, 401, 'Not signed in');
     const body = await readJson(req);
+    const teacher = isAdmin(user.role);
+
+    /* 卡號只可以由老師喺後台綁定，學生端一律拒絕。 */
+    if (body.studentUid !== undefined && !teacher) {
+      return fail(res, 403, 'Only a teacher can link or unlink a student card');
+    }
+
+    const touchesClass = body.className !== undefined || body.classNo !== undefined;
+    if (touchesClass && !teacher && !classSelfEditEnabled()) {
+      const clean = (value, max) => String(value === null || value === undefined ? '' : value).trim().slice(0, max);
+      const current = profileOf(user.email);
+      const key = String(user.email).toLowerCase();
+      db.classRequests = (db.classRequests || []).filter((r) => !(r.email === key && r.status === 'pending'));
+      const request = {
+        id: uid(),
+        email: key,
+        name: user.name,
+        className: body.className !== undefined ? clean(body.className, 12) : current.className,
+        classNo: body.classNo !== undefined ? clean(body.classNo, 8) : current.classNo,
+        at: nowIso(),
+        status: 'pending'
+      };
+      db.classRequests.push(request);
+      logEvent('account', `Class change requested by ${user.name}`);
+      scheduleSave();
+      return json(res, 200, { ok: true, pending: true, request, user: publicUser(user.email) });
+    }
+
     try {
       applyProfilePatch(user.email, body);
     } catch (err) {
@@ -3314,6 +3361,78 @@ async function handleApi(req, res, url, pathname) {
     logEvent('account', `Class details updated by ${user.name}`);
     scheduleSave();
     return json(res, 200, { ok: true, user: publicUser(user.email) });
+  }
+
+  /* ---- 班級修改政策（老師開關） ---- */
+  if (pathname === '/api/profile-policy') {
+    if (!user) return fail(res, 401, 'Not signed in');
+    if (method === 'GET') {
+      return json(res, 200, { ok: true, classSelfEdit: classSelfEditEnabled() });
+    }
+    if (method === 'POST') {
+      if (!isAdmin(user.role)) return fail(res, 403, 'Only a teacher can change this setting');
+      const body = await readJson(req);
+      db.settings.classSelfEdit = Boolean(body.classSelfEdit);
+      logEvent('account', `Class self-edit ${db.settings.classSelfEdit ? 'enabled' : 'disabled'} by ${user.name}`);
+      scheduleSave();
+      return json(res, 200, { ok: true, classSelfEdit: db.settings.classSelfEdit });
+    }
+  }
+
+  /* ---- 班級修改申請（老師審批） ---- */
+  if (pathname === '/api/class-requests' && method === 'GET') {
+    if (!user) return fail(res, 401, 'Not signed in');
+    if (!isAdmin(user.role)) return fail(res, 403, 'Only a teacher account can review class changes');
+    const list = (db.classRequests || [])
+      .filter((r) => r.status === 'pending')
+      .map((r) => ({ ...r, current: profileOf(r.email) }));
+    return json(res, 200, { ok: true, requests: list });
+  }
+
+  const classReqMatch = pathname.match(/^\/api\/class-requests\/([^/]+)\/(approve|reject)$/);
+  if (classReqMatch && method === 'POST') {
+    if (!user) return fail(res, 401, 'Not signed in');
+    if (!isAdmin(user.role)) return fail(res, 403, 'Only a teacher account can review class changes');
+    const target = (db.classRequests || []).find((r) => r.id === classReqMatch[1] && r.status === 'pending');
+    if (!target) return fail(res, 404, 'That request is no longer pending');
+    target.decidedAt = nowIso();
+    target.decidedBy = user.email;
+    if (classReqMatch[2] === 'approve') {
+      try {
+        applyProfilePatch(target.email, { className: target.className, classNo: target.classNo });
+      } catch (err) {
+        return fail(res, err.status || 400, err.message);
+      }
+      target.status = 'approved';
+      logEvent('account', `Class change approved for ${target.name || target.email} by ${user.name}`);
+    } else {
+      target.status = 'rejected';
+      logEvent('account', `Class change rejected for ${target.name || target.email} by ${user.name}`);
+    }
+    scheduleSave();
+    return json(res, 200, { ok: true });
+  }
+
+  /* ---- 老師刷卡綁定帳戶（讀卡器鍵盤輸入 + Enter） ---- */
+  const linkCardMatch = pathname.match(/^\/api\/accounts\/([^/]+)\/link-card$/);
+  if (linkCardMatch && method === 'POST') {
+    if (!user) return fail(res, 401, 'Not signed in');
+    if (!isAdmin(user.role)) return fail(res, 403, 'Only a teacher account can link cards');
+    const email = decodeURIComponent(linkCardMatch[1]).trim().toLowerCase();
+    const account = accountByEmail(email);
+    if (!account) return fail(res, 404, 'Account not found');
+    const body = await readJson(req);
+    try {
+      applyProfilePatch(email, { studentUid: body.uid === undefined ? null : body.uid });
+    } catch (err) {
+      return fail(res, err.status || 400, err.message);
+    }
+    const linked = profileOf(email);
+    logEvent('account', linked.studentUid
+      ? `Card ${linked.studentUid} linked to ${account.name} by ${user.name}`
+      : `Card unlinked from ${account.name} by ${user.name}`);
+    scheduleSave();
+    return json(res, 200, { ok: true, account: accountSummary(account, { withPassword: true }) });
   }
 
   if (pathname === '/api/me/password' && method === 'POST') {

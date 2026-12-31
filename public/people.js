@@ -2756,27 +2756,31 @@ function openChangePasswordModal() {
 
 function openProfileModal() {
   const user = app.user || {};
-  const canPickCard = canViewStudents();
+  const selfEdit = Boolean(user.classSelfEdit);
+  const pending = Boolean(user.classRequestPending);
+  const cardLabel = user.studentUid
+    ? `${user.studentUid}${user.studentName ? ` · ${user.studentName}` : ''}`
+    : 'Not linked';
   openModal(`
     <h2>Class &amp; student card</h2>
-    <p class="sub">Add your class details, or link a student card so the class and class number stay in sync. Every field can be left blank — a teacher may belong to a class too.</p>
+    <p class="sub">Every field can be left blank — a teacher may belong to a class too. Your student card is linked by a teacher in the admin console.</p>
     <form class="stack" id="profileForm">
       <div class="form-grid">
         <label class="field">Class <span class="field-hint">optional</span>
-          <input id="pfClass" maxlength="12" value="${esc(user.className || '')}" placeholder="5A">
+          <input id="pfClass" maxlength="12" value="${esc(user.className || '')}" placeholder="5A" ${pending ? 'disabled' : ''}>
         </label>
         <label class="field">Class no. <span class="field-hint">optional</span>
-          <input id="pfClassNo" maxlength="8" value="${esc(user.classNo || '')}" placeholder="12">
+          <input id="pfClassNo" maxlength="8" value="${esc(user.classNo || '')}" placeholder="12" ${pending ? 'disabled' : ''}>
         </label>
       </div>
-      ${canPickCard
-        ? `<label class="field">Linked student card
-             <select id="pfCard"><option value="">— Not linked —</option></select>
-           </label>`
-        : `<label class="field">Linked card UID <span class="field-hint">optional</span>
-             <input id="pfCard" inputmode="numeric" value="${user.studentUid || ''}" placeholder="e.g. 10234">
-           </label>`}
-      <p class="sub">Blank class fields fall back to the linked card, so updating the student register keeps your profile current.</p>
+      <label class="field">Student card
+        <input value="${esc(cardLabel)}" readonly>
+      </label>
+      <p class="sub">${pending
+        ? 'Your class change is waiting for a teacher to approve it.'
+        : selfEdit
+          ? 'Changes are saved immediately.'
+          : 'A change is sent to a teacher and only applies after approval.'}</p>
       <div class="actions">
         <button type="button" class="btn" data-close>Cancel</button>
         <button type="submit" class="btn primary">Save</button>
@@ -2784,38 +2788,19 @@ function openProfileModal() {
     </form>
   `);
 
-  if (canPickCard) {
-    api('/api/students').then((data) => {
-      const select = $('#pfCard');
-      if (!select) return;
-      const list = (data.students || []).slice().sort((a, b) =>
-        String(a.className || '').localeCompare(String(b.className || '')) ||
-        String(a.classNo || '').localeCompare(String(b.classNo || '')) ||
-        a.name.localeCompare(b.name));
-      select.innerHTML = '<option value="">— Not linked —</option>' + list.map((s) => {
-        const cls = [s.className, s.classNo].filter(Boolean).join(' ');
-        return `<option value="${esc(s.uid)}" ${String(s.uid) === String(user.studentUid) ? 'selected' : ''}>${esc(s.name)}${cls ? ` · ${esc(cls)}` : ''} · ${esc(s.uid)}</option>`;
-      }).join('');
-    }).catch(() => {
-      const select = $('#pfCard');
-      if (select) select.innerHTML = '<option value="">Could not load the student register</option>';
-    });
-  }
-
   $('#profileForm').addEventListener('submit', async (event) => {
     event.preventDefault();
-    const cardValue = ($('#pfCard').value || '').trim();
     try {
       const data = await api('/api/me/profile', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           className: $('#pfClass').value.trim(),
-          classNo: $('#pfClassNo').value.trim(),
-          studentUid: cardValue ? Number(cardValue) : null
+          classNo: $('#pfClassNo').value.trim()
         })
       });
       if (data && data.user) { app.user = data.user; app.role = data.user.role; renderUserChrome(); }
-      toast('Class details saved');
+      if (data && data.pending) toast('Request sent — a teacher will approve it');
+      else toast('Class details saved');
       closeModal();
     } catch (err) { toast(err.message, true); }
   });

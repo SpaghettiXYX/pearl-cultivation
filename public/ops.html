@@ -271,6 +271,7 @@
       <button data-tab="debug" data-i18n="Debug log">Debug log</button>
       <button data-tab="roster" data-i18n="Attendance">Attendance</button>
       <button data-tab="accounts" id="tabAccounts" class="hidden" data-i18n="Accounts">Accounts</button>
+      <button data-tab="cards" id="tabCards" class="hidden" data-i18n="Link card">Link card</button>
       <button data-tab="open" id="tabOpen" class="hidden" data-i18n="Open platform">Open platform</button>
     </nav>
     <div class="who">
@@ -535,6 +536,46 @@
     </div>
   </section>
 
+  <!-- link cards -->
+  <section data-view="cards" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Link student cards">Link student cards</h2>
+        <p data-i18n="Scan a card with the reader or type the number, then press Enter. Students cannot link their own card.">Scan a card with the reader or type the number, then press Enter. Students cannot link their own card.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span><span data-i18n="Class editing">Class editing</span></h3>
+      <label class="check">
+        <input type="checkbox" id="classSelfEditToggle">
+        <span data-i18n="Allow students to edit their class details themselves">Allow students to edit their class details themselves</span>
+      </label>
+      <p class="sub" data-i18n="When off, a student's change is saved as a request and a teacher must approve it.">When off, a student's change is saved as a request and a teacher must approve it.</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span><span data-i18n="Link a card">Link a card</span></h3>
+      <div class="acct-grid">
+        <label class="field"><span data-i18n="Account">Account</span>
+          <select id="cardAccount"><option value="">Loading…</option></select>
+        </label>
+        <label class="field"><span data-i18n="Card UID">Card UID</span>
+          <input id="cardUid" inputmode="numeric" autocomplete="off" placeholder="Scan or type, then press Enter">
+        </label>
+      </div>
+      <p class="sub" id="cardCurrent">—</p>
+      <div class="actions" style="justify-content:flex-start">
+        <button class="btn" id="cardUnlink" type="button" data-i18n="Unlink card">Unlink card</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span><span data-i18n="Pending class change requests">Pending class change requests</span></h3>
+      <div id="classReqList"><div class="empty" data-i18n="No pending requests">No pending requests</div></div>
+    </div>
+  </section>
+
   <!-- open platform -->
   <section data-view="open" class="hidden">
     <div class="lede">
@@ -759,6 +800,7 @@
     $('#clSave').disabled = !isTeacher;
     $('#clAdd').disabled = !isTeacher;
     $('#tabAccounts').classList.toggle('hidden', !isTeacher);
+    $('#tabCards').classList.toggle('hidden', !isTeacher);
     $('#tabOpen').classList.toggle('hidden', !isTeacher);
     loadAll();
   }
@@ -806,6 +848,8 @@
     data.tab = btn.dataset.tab;
     $$('#tabs button').forEach((b) => b.classList.toggle('active', b === btn));
     $$('main section[data-view]').forEach((sec) => sec.classList.toggle('hidden', sec.dataset.view !== data.tab));
+    /* 讀卡器直接打字：一開分頁就把焦點放喺卡號輸入框。 */
+    if (data.tab === 'cards') setTimeout(() => { const el = $('#cardUid'); if (el) el.focus(); }, 60);
   });
 
   /* ---------- open platform ---------- */
@@ -936,11 +980,139 @@
       renderDebug();
       renderRoster();
       if (me && me.role === 'teacher') await loadAccounts();
+      if (me && me.role === 'teacher') await loadCards();
       if (me && me.role === 'teacher') await loadOpenApps();
     } catch (err) {
       toast(t('Load failed') + '：' + err.message);
     }
   }
+
+  /* ---------- link cards ---------- */
+  let cardAccounts = [];
+
+  async function loadCards() {
+    try {
+      const [acct, policy, reqs] = await Promise.all([
+        api('/api/accounts'),
+        api('/api/profile-policy'),
+        api('/api/class-requests')
+      ]);
+      cardAccounts = acct.accounts || [];
+      const select = $('#cardAccount');
+      if (!select) return;
+      const keep = select.value;
+      select.innerHTML = '<option value="">— Select an account —</option>' + cardAccounts.map((a) =>
+        `<option value="${esc(a.email)}">${esc(a.name)} · ${esc(a.email)}</option>`).join('');
+      if (keep) select.value = keep;
+      $('#classSelfEditToggle').checked = Boolean(policy.classSelfEdit);
+      renderCardCurrent();
+      renderClassRequests(reqs.requests || []);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  function renderCardCurrent() {
+    const email = $('#cardAccount').value;
+    const row = cardAccounts.find((a) => a.email === email);
+    const el = $('#cardCurrent');
+    if (!el) return;
+    if (!row) { el.textContent = '—'; return; }
+    el.textContent = row.studentUid
+      ? `${t('Currently linked')}: ${row.studentName || t('student')} · ${t('card')} ${row.studentUid}`
+      : t('No card linked yet.');
+  }
+
+  async function submitCard(uid) {
+    const email = $('#cardAccount').value;
+    if (!email) { toast(t('Select an account first'), true); return; }
+    try {
+      const result = await api(`/api/accounts/${encodeURIComponent(email)}/link-card`, {
+        method: 'POST',
+        body: { uid }
+      });
+      const idx = cardAccounts.findIndex((a) => a.email === email);
+      if (idx >= 0 && result.account) cardAccounts[idx] = result.account;
+      renderCardCurrent();
+      const linkedUid = result.account && result.account.studentUid;
+      toast(linkedUid ? `${t('Card linked')}: ${linkedUid}` : t('Card unlinked'));
+      const input = $('#cardUid');
+      input.value = '';
+      input.focus();
+      await loadAccounts();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  function renderClassRequests(list) {
+    const box = $('#classReqList');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">${t('No pending requests')}</div>`;
+      return;
+    }
+    box.innerHTML = list.map((r) => {
+      const now = [r.current && r.current.className, r.current && r.current.classNo].filter(Boolean).join(' ') || '—';
+      const want = [r.className, r.classNo].filter(Boolean).join(' ') || '—';
+      return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)">
+        <div style="flex:1">
+          <b>${esc(r.name || r.email)}</b>
+          <div class="sub">${esc(r.email)} · ${esc(now)} → <b>${esc(want)}</b></div>
+        </div>
+        <button class="btn sm primary" data-approve="${esc(r.id)}">${t('Approve')}</button>
+        <button class="btn sm danger" data-reject="${esc(r.id)}">${t('Reject')}</button>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-approve]').forEach((btn) => {
+      btn.addEventListener('click', () => decideRequest(btn.dataset.approve, 'approve'));
+    });
+    box.querySelectorAll('[data-reject]').forEach((btn) => {
+      btn.addEventListener('click', () => decideRequest(btn.dataset.reject, 'reject'));
+    });
+  }
+
+  async function decideRequest(id, action) {
+    try {
+      await api(`/api/class-requests/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+      toast(action === 'approve' ? t('Class change approved') : t('Request rejected'));
+      await loadCards();
+      await loadAccounts();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  $('#cardAccount').addEventListener('change', renderCardCurrent);
+
+  /* 讀卡器以鍵盤方式輸入，尾隨 Enter 即提交。 */
+  $('#cardUid').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const value = e.currentTarget.value.trim();
+    if (!value) return;
+    submitCard(value);
+  });
+
+  $('#cardUnlink').addEventListener('click', () => {
+    if (!confirm(t('Unlink this card from the account?'))) return;
+    submitCard(null);
+  });
+
+  $('#classSelfEditToggle').addEventListener('change', async (e) => {
+    try {
+      await api('/api/profile-policy', {
+        method: 'POST',
+        body: { classSelfEdit: e.target.checked }
+      });
+      toast(e.target.checked
+        ? t('Students may edit their class details')
+        : t('Class changes now need approval'));
+    } catch (err) {
+      toast(err.message, true);
+      e.target.checked = !e.target.checked;
+    }
+  });
 
   /* ---------- water ---------- */
   function renderWater() {
