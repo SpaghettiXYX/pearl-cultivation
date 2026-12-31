@@ -422,10 +422,10 @@ function renderOverview() {
             <h2>Year at a glance</h2>
             <div style="display:flex;align-items:center;gap:8px">
               <span class="chip" id="activityYear">2026</span>
-              ${app.role === 'teacher' ? '<button class="icon-link-btn" id="editYearBtn">Edit</button>' : ''}
+              <button class="icon-link-btn" id="actSyncBtn">Sync</button>
             </div>
           </div>
-          <ul class="activity-list" id="activityList"></ul>
+          <div class="activity-mini" id="activityList"></div>
         </aside>
       </aside>
     </div>
@@ -445,10 +445,8 @@ function renderOverview() {
   const driveShortcut = $('#driveShortcut');
   if (driveShortcut) driveShortcut.addEventListener('click', () => switchTab('drive'));
 
-  const editYearBtn = $('#editYearBtn');
-  if (editYearBtn) editYearBtn.addEventListener('click', () => {
-    if (typeof openActivitiesImport === 'function') openActivitiesImport();
-  });
+  const actSyncBtn = $('#actSyncBtn');
+  if (actSyncBtn) actSyncBtn.addEventListener('click', openActivitySyncModal);
 
   if (app.snap) applySnapshot(app.snap);
   loadActivities();
@@ -457,11 +455,8 @@ function renderOverview() {
 
 async function loadActivities() {
   try {
-    const year = new Date().getFullYear();
-    const data = await api(`/api/activities?year=${year}`);
+    const data = await api('/api/activities?year=all');
     app.activities = data.activities;
-    const yearChip = $('#activityYear');
-    if (yearChip) yearChip.textContent = String(year);
     renderActivities();
   } catch {
     /* Activities are decorative; ignore failures. */
@@ -472,18 +467,229 @@ function renderActivities() {
   const list = $('#activityList');
   if (!list) return;
   const today = todayStr();
-  const nextIndex = app.activities.findIndex((item) => item.date >= today);
+  if (!app.activityMonth) app.activityMonth = today.slice(0, 7);
+  if (!app.activitySelected) app.activitySelected = today;
 
-  list.innerHTML = app.activities.map((item, index) => {
-    const { day, month } = shortDate(item.date);
-    const kind = item.kind.charAt(0).toUpperCase() + item.kind.slice(1);
-    return `
-      <li class="activity ${index === nextIndex ? 'next' : ''}">
-        <div class="activity-date"><b>${day}</b><span>${month}</span></div>
-        <div class="activity-body"><b>${esc(item.title)}</b><span>${esc(kind)}</span></div>
-      </li>
-    `;
-  }).join('');
+  const monthKey = app.activityMonth;
+  const selected = app.activitySelected;
+  const byDate = {};
+  for (const item of app.activities || []) {
+    if (!byDate[item.date]) byDate[item.date] = [];
+    byDate[item.date].push(item);
+  }
+
+  const [year, month] = monthKey.split('-').map(Number);
+  const startPad = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < startPad; i += 1) cells += '<span class="mini-day blank"></span>';
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = `${monthKey}-${String(day).padStart(2, '0')}`;
+    const count = (byDate[date] || []).length;
+    const cls = ['mini-day'];
+    if (count) cls.push('has');
+    if (date === selected) cls.push('sel');
+    if (date === today) cls.push('today');
+    cells += `<button class="${cls.join(' ')}" data-date="${date}">${day}${count ? `<i>${count}</i>` : ''}</button>`;
+  }
+
+  const monthText = new Date(year, month - 1, 1)
+    .toLocaleString(undefined, { month: 'long', year: 'numeric' });
+  const yearChip = $('#activityYear');
+  if (yearChip) yearChip.textContent = String(year);
+  const selectedDate = new Date(`${selected}T00:00:00`);
+  const selectedText = selectedDate.toLocaleDateString(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short'
+  });
+  const dayItems = (byDate[selected] || []).slice().sort((a, b) => a.title.localeCompare(b.title));
+
+  list.innerHTML = `
+    <div class="mini-head">
+      <button class="icon-btn" data-month="-1" aria-label="Previous month">‹</button>
+      <b>${esc(monthText)}</b>
+      <button class="icon-btn" data-month="1" aria-label="Next month">›</button>
+      <button class="mini-today" data-today>${esc(window.t('Today'))}</button>
+    </div>
+    <div class="mini-week"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div class="mini-grid">${cells}</div>
+    <div class="mini-dayhead">
+      <b>${esc(selectedText)}</b>
+      ${app.role === 'teacher' ? '<button class="btn tiny" id="actAdd">+ Add</button>' : ''}
+    </div>
+    <div class="mini-items">
+      ${dayItems.length
+        ? dayItems.map((item) => `
+          <div class="mini-item ${esc(item.kind)}">
+            <span class="mini-dot"></span>
+            <span class="mini-title">${esc(item.title)}</span>
+            ${app.role === 'teacher' && item.id
+              ? `<button class="mini-x" data-del="${esc(item.id)}" aria-label="Remove">×</button>` : ''}
+          </div>`).join('')
+        : '<p class="empty" style="padding:6px 0">Nothing on this day</p>'}
+    </div>
+  `;
+
+  list.querySelectorAll('[data-date]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      app.activitySelected = btn.dataset.date;
+      renderActivities();
+    });
+  });
+  list.querySelectorAll('[data-month]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [y2, m2] = app.activityMonth.split('-').map(Number);
+      const next = new Date(y2, m2 - 1 + Number(btn.dataset.month), 1);
+      app.activityMonth = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      /* 切換月份時順便揀返合適嘅日子：今個月就揀今日，其他月份揀一號。 */
+      app.activitySelected = app.activityMonth === today.slice(0, 7)
+        ? today
+        : `${app.activityMonth}-01`;
+      renderActivities();
+    });
+  });
+  const actAdd = $('#actAdd');
+  if (actAdd) actAdd.addEventListener('click', () => openActivityAddModal(app.activitySelected));
+  const todayBtn = list.querySelector('[data-today]');
+  if (todayBtn) todayBtn.addEventListener('click', () => {
+    app.activityMonth = today.slice(0, 7);
+    app.activitySelected = today;
+    renderActivities();
+  });
+  list.querySelectorAll('[data-del]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm(window.t('Remove this activity?'))) return;
+      try {
+        await api(`/api/activities/${btn.dataset.del}`, { method: 'DELETE' });
+        toast('Activity removed');
+        loadActivities();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+  });
+}
+
+function openActivityAddModal(date) {
+  openModal(`
+    <h2>Add activity</h2>
+    <p class="sub">One-off events, meetings and maintenance days appear in the calendar and the ICS feed.</p>
+    <form class="stack" id="actForm">
+      <label class="field">Date
+        <input type="date" id="actDate" value="${esc(date || todayStr())}" required>
+      </label>
+      <label class="field">Title
+        <input type="text" id="actTitle" maxlength="80" required placeholder="e.g. Monthly meeting">
+      </label>
+      <label class="field">Kind
+        <select id="actKind">
+          <option value="event">Event</option>
+          <option value="meeting">Meeting</option>
+          <option value="maintenance">Maintenance</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Add</button>
+      </div>
+    </form>
+  `);
+  $('#actForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const date = $('#actDate').value;
+    try {
+      await api('/api/activities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date,
+          title: $('#actTitle').value.trim(),
+          kind: $('#actKind').value
+        })
+      });
+      toast('Activity added');
+      closeModal();
+      /* 新增嘅日子可能喺其他月份，順手跳去嗰個月方便確認。 */
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        app.activityMonth = date.slice(0, 7);
+        app.activitySelected = date;
+      }
+      loadActivities();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+}
+
+function openActivitySyncModal() {
+  const canEdit = app.role === 'teacher';
+  openModal(`
+    <h2>Calendar sync</h2>
+    <p class="sub">Import a Google Calendar export, download this plan as .ics, or subscribe to it from Google Calendar.</p>
+    <div class="stack">
+      ${canEdit ? `
+        <label class="field">Import .ics file
+          <input type="file" id="icsFile" accept=".ics,text/calendar">
+        </label>
+        <div class="actions" style="justify-content:flex-start">
+          <button class="btn" type="button" id="icsImportBtn">Import file</button>
+        </div>` : ''}
+      <div class="actions" style="justify-content:flex-start">
+        <button class="btn" type="button" id="icsExportBtn">Download .ics</button>
+        ${canEdit ? '<button class="btn" type="button" id="icsFeedBtn">Copy subscribe link</button>' : ''}
+        ${canEdit ? '<button class="btn" type="button" id="icsEditPlan">Year plan editor</button>' : ''}
+      </div>
+      <p class="sub" id="icsNote"></p>
+    </div>
+    <div class="actions"><button class="btn" data-close>Close</button></div>
+  `);
+
+  const exportBtn = $('#icsExportBtn');
+  if (exportBtn) exportBtn.addEventListener('click', () => {
+    window.open(apiUrl(`/api/activities/export.ics?token=${encodeURIComponent(app.token || '')}`), '_blank');
+  });
+
+  const importBtn = $('#icsImportBtn');
+  if (importBtn) importBtn.addEventListener('click', async () => {
+    const input = $('#icsFile');
+    const file = input && input.files && input.files[0];
+    if (!file) { toast('Choose an .ics file first', true); return; }
+    try {
+      const text = await file.text();
+      const result = await api('/api/activities/import-ics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ics: text })
+      });
+      const note = $('#icsNote');
+      if (note) note.textContent = `Added ${result.added} of ${result.scanned} events.`;
+      toast(`Imported ${result.added} activities`);
+      loadActivities();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  const feedBtn = $('#icsFeedBtn');
+  if (feedBtn) feedBtn.addEventListener('click', async () => {
+    try {
+      const data = await api('/api/activities/feed-token', { method: 'POST' });
+      const origin = apiBase() || location.origin;
+      const url = `${origin}/api/activities/feed.ics?token=${data.token}`;
+      if (navigator.clipboard) await navigator.clipboard.writeText(url);
+      const note = $('#icsNote');
+      if (note) note.textContent = url;
+      toast('Subscribe link copied');
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  const editPlan = $('#icsEditPlan');
+  if (editPlan) editPlan.addEventListener('click', () => {
+    closeModal();
+    if (typeof openActivitiesImport === 'function') openActivitiesImport();
+  });
 }
 
 function setBreaker(el, on, busy, offline) {

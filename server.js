@@ -584,7 +584,8 @@ const db = {
   platformData: {},
   platformLayouts: {},
   societyAccounts: [],
-  classRequests: []
+  classRequests: [],
+  calendarFeedToken: ''
 };
 
 function normalizeColor(value, fallback) {
@@ -1147,7 +1148,8 @@ async function writeStore() {
       platformApps: db.platformApps,
       platformData: db.platformData,
       platformLayouts: db.platformLayouts,
-      societyAccounts: db.societyAccounts
+      societyAccounts: db.societyAccounts,
+      calendarFeedToken: db.calendarFeedToken || ''
     });
     const tmp = `${DATA_FILE}.tmp`;
     await fsp.writeFile(tmp, payload, 'utf8');
@@ -1212,6 +1214,7 @@ async function loadStore() {
     if (Array.isArray(saved.classRequests)) {
       db.classRequests = saved.classRequests.filter((r) => r && r.id && r.email);
     }
+    if (typeof saved.calendarFeedToken === 'string') db.calendarFeedToken = saved.calendarFeedToken;
     if (Array.isArray(saved.pointAwards)) db.pointAwards = saved.pointAwards.filter((a) => a && a.id && a.uid);
     if (Array.isArray(saved.checkins)) db.checkins = saved.checkins.filter((c) => c && c.uid && c.date);
     if (Array.isArray(saved.gameRuns)) db.gameRuns = saved.gameRuns.filter((g) => g && g.uid && g.date);
@@ -3917,6 +3920,22 @@ async function handleApi(req, res, url, pathname) {
     return json(res, 200, { ok: true, removed: id });
   }
 
+  /* Google 日曆等外部服務訂閱時唔會帶 Bearer token，所以呢個端點
+     要放在登入閘之前，靠自己嘅 feed token 驗證（唯讀、只出 ICS）。 */
+  if (pathname === '/api/activities/feed.ics' && method === 'GET') {
+    const token = String(url.searchParams.get('token') || '');
+    if (!db.calendarFeedToken || token !== db.calendarFeedToken) {
+      return fail(res, 403, 'Invalid calendar link');
+    }
+    const items = db.activities.map((a, i) => ({ ...a, id: a.id || `pearl-${a.date}-${i}` }));
+    const text = buildIcsCalendar(items);
+    res.writeHead(200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    return res.end(text);
+  }
+
   if (!user) {
     return fail(res, 401, 'Sign in to continue');
   }
@@ -5228,8 +5247,9 @@ async function handleApi(req, res, url, pathname) {
 
   if (pathname === '/api/activities' && method === 'GET') {
     const year = url.searchParams.get('year') || String(new Date().getFullYear());
+    const everything = String(year) === 'all';
     const items = db.activities
-      .filter((a) => a.date.startsWith(String(year)))
+      .filter((a) => everything || a.date.startsWith(String(year)))
       .sort((a, b) => a.date.localeCompare(b.date));
     return json(res, 200, { ok: true, year: String(year), activities: items });
   }
@@ -5258,12 +5278,181 @@ async function handleApi(req, res, url, pathname) {
     return json(res, 200, { ok: true, year, count: cleaned.length });
   }
 
+  if (pathname === '/api/activities' && method === 'POST') {
+    if (role !== 'teacher') return fail(res, 403, 'Only a teacher account can edit the year plan');
+    const body = await readJson(req);
+    const date = String(body.date || '').trim();
+    const title = String(body.title || '').trim().slice(0, 80);
+    const kind = ['event', 'meeting', 'maintenance', 'other'].includes(String(body.kind))
+      ? String(body.kind) : 'event';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(res, 400, 'Pick a valid date');
+    if (!title) return fail(res, 400, 'Enter a title');
+    const activity = { id: uid(), date, title, kind };
+    db.activities.push(activity);
+    db.activities.sort((a, b) => a.date.localeCompare(b.date));
+    logEvent('activity', `Activity added: ${title} on ${date}`);
+    scheduleSave();
+    return json(res, 200, { ok: true, activity });
+  }
+
+  const activityDelete = pathname.match(/^\/api\/activities\/([a-z0-9]+)$/);
+  if (activityDelete && method === 'DELETE') {
+    if (role !== 'teacher') return fail(res, 403, 'Only a teacher account can edit the year plan');
+    const id = activityDelete[1];
+    const index = db.activities.findIndex((a) => a.id === id);
+    if (index < 0) return fail(res, 404, 'Activity not found');
+    const [removed] = db.activities.splice(index, 1);
+    logEvent('activity', `Activity removed: ${removed.title} on ${removed.date}`);
+    scheduleSave();
+    return json(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/activities/import-ics' && method === 'POST') {
+    if (role !== 'teacher') return fail(res, 403, 'Only a teacher account can edit the year plan');
+    const body = await readJson(req);
+    const events = parseIcsEvents(body.ics);
+    if (!events.length) return fail(res, 400, 'No events found in that file');
+    const seen = new Set(db.activities.map((a) => `${a.date}|${a.title}`));
+    let added = 0;
+    for (const event of events) {
+      const key = `${event.date}|${event.title}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      db.activities.push({ id: uid(), date: event.date, title: event.title, kind: event.kind || 'event' });
+      added += 1;
+    }
+    db.activities.sort((a, b) => a.date.localeCompare(b.date));
+    logEvent('activity', `ICS import: ${added} of ${events.length} events added`);
+    scheduleSave();
+    return json(res, 200, { ok: true, added, scanned: events.length });
+  }
+
+  if (pathname === '/api/activities/export.ics' && method === 'GET') {
+    if (!user) return fail(res, 401, 'Sign in to export the calendar');
+    const year = url.searchParams.get('year');
+    const items = db.activities
+      .filter((a) => !year || String(a.date).startsWith(String(year)))
+      .map((a, i) => ({ ...a, id: a.id || `pearl-${a.date}-${i}` }));
+    const text = buildIcsCalendar(items);
+    res.writeHead(200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': `attachment; filename="pearl-calendar-${year || 'all'}.ics"`,
+      'Cache-Control': 'no-store'
+    });
+    return res.end(text);
+  }
+
+  /* Google 日曆「從 URL 加入」用的唯讀訂閱 token 由老師產生；
+     實際嘅 feed.ics 端點在登入閘之前處理。 */
+  if (pathname === '/api/activities/feed-token' && method === 'POST') {
+    if (role !== 'teacher') return fail(res, 403, 'Only a teacher account can manage the calendar link');
+    if (!db.calendarFeedToken) db.calendarFeedToken = crypto.randomBytes(12).toString('hex');
+    scheduleSave();
+    return json(res, 200, { ok: true, token: db.calendarFeedToken });
+  }
+
   /* ---- cloud drive（雲端硬碟） ---- */
   if (pathname.startsWith('/api/drive')) {
     return handleDrive(req, res, url, pathname, user);
   }
 
   return fail(res, 404, 'Unknown API endpoint');
+}
+
+/* ------------------------------------------------------------------ */
+/* iCalendar (ICS) helpers                                             */
+/* ------------------------------------------------------------------ */
+
+function icsEscapeText(value) {
+  return String(value || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+function icsUnescapeText(value) {
+  return String(value || '')
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\');
+}
+
+function icsDateOnly(value) {
+  const match = String(value || '').match(/(\d{4})(\d{2})(\d{2})/);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
+}
+
+function icsStamp(date) {
+  return `${date.toISOString().replace(/[-:]/g, '').split('.')[0]}Z`;
+}
+
+function buildIcsCalendar(items) {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Pearl Cultivation Society//Year plan//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:Pearl Cultivation Society',
+    'X-WR-TIMEZONE:Asia/Hong_Kong'
+  ];
+  const stamp = icsStamp(new Date());
+  for (const item of items) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ''))) continue;
+    const start = item.date.replace(/-/g, '');
+    const end = toDateStr(addDays(new Date(`${item.date}T00:00:00`), 1)).replace(/-/g, '');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${item.id || uid()}@pearl-cultivation`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${start}`,
+      `DTEND;VALUE=DATE:${end}`,
+      `SUMMARY:${icsEscapeText(item.title || 'Activity')}`,
+      `CATEGORIES:${icsEscapeText(item.kind || 'event')}`,
+      'END:VEVENT'
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+const ICS_KIND_HINTS = [
+  [/meeting|開會|會議|例會|agm/i, 'meeting'],
+  [/water|換水|maintenance|保養|維修|清洗/i, 'maintenance']
+];
+
+function parseIcsEvents(text) {
+  const unfolded = String(text || '').replace(/\r?\n[ \t]/g, '');
+  const lines = unfolded.split(/\r?\n/);
+  const events = [];
+  let current = null;
+  for (const line of lines) {
+    const upper = line.trim().toUpperCase();
+    if (upper === 'BEGIN:VEVENT') { current = {}; continue; }
+    if (upper === 'END:VEVENT') {
+      if (current && current.date && current.title) events.push(current);
+      current = null;
+      continue;
+    }
+    if (!current) continue;
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+    const key = line.slice(0, colon).split(';')[0].toUpperCase();
+    const value = line.slice(colon + 1);
+    if (key === 'SUMMARY') current.title = icsUnescapeText(value).trim().slice(0, 80);
+    else if (key === 'DTSTART') current.date = icsDateOnly(value);
+    else if (key === 'CATEGORIES' && !current.kind) current.kind = icsUnescapeText(value).trim().toLowerCase();
+  }
+  const validKinds = new Set(['event', 'meeting', 'maintenance', 'other']);
+  return events
+    .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(String(event.date || '')))
+    .map((event) => {
+      if (validKinds.has(event.kind)) return event;
+      const hint = ICS_KIND_HINTS.find(([re]) => re.test(event.title));
+      return { ...event, kind: hint ? hint[1] : 'event' };
+    });
 }
 
 /* ------------------------------------------------------------------ */
