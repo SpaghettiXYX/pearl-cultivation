@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl Cultivation Society — Control Console</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="lock-screen hidden" id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockName">
+  <div class="lock-card">
+    <div class="lock-head">
+      <span class="avatar" id="lockAvatar">?</span>
+      <div>
+        <h2 id="lockName">—</h2>
+        <p id="lockRole">—</p>
+      </div>
+    </div>
+    <p class="lock-hint" data-i18n="This console is locked">This console is locked</p>
+    <form id="lockForm" autocomplete="off">
+      <label class="field" id="lockPinField">
+        <span data-i18n="Enter your PIN">Enter your PIN</span>
+        <input type="password" id="lockPin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">
+      </label>
+      <label class="field hidden" id="lockPasswordField">
+        <span data-i18n="Enter your password">Enter your password</span>
+        <input type="password" id="lockPassword" autocomplete="current-password">
+      </label>
+      <p class="login-error hidden" id="lockError">—</p>
+      <button type="submit" class="btn primary lg" id="lockSubmit" data-i18n="Unlock">Unlock</button>
+    </form>
+    <div class="lock-links">
+      <button class="link" id="lockSwitch" type="button" data-i18n="Use password instead">Use password instead</button>
+      <button class="link" id="lockSignOut" type="button" data-i18n="Sign out">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell" id="appShell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <div class="pearl" aria-hidden="true"></div>
+      <div class="sidebar-brand-text">
+        <h1 class="brand-long">Pearl Cultivation Society</h1>
+        <small>Control console</small>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Sections">
+      <button class="tab active" data-tab="overview" aria-label="Overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M9.5 20v-6h5v6"/></svg>
+        <span class="tab-label" data-i18n="Overview">Overview</span>
+      </button>
+      <button class="tab" data-tab="quality" aria-label="Water quality">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3.2 3.8 5 6.3 5 9a5 5 0 0 1-10 0c0-2.7 1.8-5.2 5-9z"/></svg>
+        <span class="tab-label" data-i18n="Water quality">Water quality</span>
+      </button>
+      <button class="tab" data-tab="duty" aria-label="Duty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/></svg>
+        <span class="tab-label" data-i18n="Duty">Duty</span>
+      </button>
+      <button class="tab" data-tab="students" aria-label="Students">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="2.8"/><path d="M3.5 19.5c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><path d="M16 6.2a2.6 2.6 0 0 1 0 5M17 14.6c2.1.4 3.5 2 3.5 4.4"/></svg>
+        <span class="tab-label" data-i18n="Students">Students</span>
+      </button>
+      <button class="tab" data-tab="attendance" aria-label="Leaderboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+        <span class="tab-label" data-i18n="Leaderboard">Leaderboard</span>
+      </button>
+      <button class="tab" data-tab="rollcall" aria-label="Roll call">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h4"/></svg>
+        <span class="tab-label" data-i18n="Roll call">Roll call</span>
+      </button>
+      <button class="tab" data-tab="drive" aria-label="Cloud drive">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v7.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
+        <span class="tab-label" data-i18n="Cloud drive">Cloud drive</span>
+      </button>
+      <button class="tab" data-tab="firmware" aria-label="Firmware">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/></svg>
+        <span class="tab-label" data-i18n="Firmware">Firmware</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <a class="sidebar-open-link" href="/platform" data-i18n="Open platform">Open platform</a>
+      <button class="sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-scrim hidden" id="sidebarScrim"></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Open navigation" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="brand mobile-brand">
+          <div class="pearl" aria-hidden="true"></div>
+          <div><h1 class="brand-long">Pearl Cultivation Society</h1></div>
+        </div>
+        <span class="topbar-section" id="topbarSection" data-i18n="Overview">Overview</span>
+
+        <div class="top-right">
+          <button class="chip lang-toggle" id="langToggle" type="button" aria-label="切換至繁體中文">繁體中文</button>
+          <span class="chip" id="fwPill">FW —</span>
+          <span class="chip" id="connPill"><i></i> <span data-i18n="Offline">Offline</span></span>
+          <button class="user-btn hidden" id="userBtn" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar" id="userAvatar">?</span>
+          </button>
+          <div class="user-menu hidden" id="userMenu" role="menu">
+            <div class="user-menu-head">
+              <span class="avatar" id="userMenuAvatar">?</span>
+              <div>
+                <b id="userMenuName">—</b>
+                <span id="userMenuRole">—</span>
+                <span class="user-menu-meta hidden" id="userMenuMeta"></span>
+              </div>
+            </div>
+            <button class="user-menu-item hidden" id="opsConsoleBtn" role="menuitem" data-i18n="Operations console">Operations console</button>
+            <button class="user-menu-item" id="classCardBtn" role="menuitem" data-i18n="Class &amp; student card">Class &amp; student card</button>
+            <button class="user-menu-item" id="changeAvatarBtn" role="menuitem" data-i18n="Change avatar">Change avatar</button>
+            <button class="user-menu-item" id="changePasswordBtn" role="menuitem" data-i18n="Change password">Change password</button>
+            <button class="user-menu-item hidden" id="resetPasswordBtn" role="menuitem" data-i18n="Reset a password">Reset a password</button>
+            <button class="user-menu-item hidden" id="setPinBtn" role="menuitem" data-i18n="Set lock PIN">Set lock PIN</button>
+            <button class="user-menu-item hidden" id="lockScreenBtn" role="menuitem" data-i18n="Lock screen">Lock screen</button>
+            <button class="user-menu-item" id="signOutBtn" role="menuitem" data-i18n="Sign out">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <main id="view"></main>
+
+      <footer class="foot">
+        <span>© 2026 Pearl Cultivation Society</span>
+        <nav aria-label="Legal">
+          <a class="link" href="/platform" data-i18n="Open platform">Open platform</a>
+          <button class="link" data-doc="credit" data-i18n="Credit">Credit</button>
+          <button class="link" data-doc="policy" data-i18n="Policy">Policy</button>
+          <button class="link" data-doc="privacy" data-i18n="Privacy">Privacy</button>
+        </nav>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true"></div>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="pearl lg" aria-hidden="true"></div>
+      <div>
+        <h2 data-i18n="Smart Pearl Cultivation System">Smart Pearl Cultivation System</h2>
+        <p data-i18n="Pearl Cultivation Society · Web Console">Pearl Cultivation Society · Web Console</p>
+      </div>
+    </div>
+    <form id="loginForm" class="stack" autocomplete="off">
+      <label class="field"><span data-i18n="Email">Email</span>
+        <input type="email" id="loginEmail" required placeholder="you@school.edu">
+      </label>
+      <label class="field"><span data-i18n="Password">Password</span>
+        <input type="password" id="loginPassword" required placeholder="••••••••">
+      </label>
+      <p class="login-error hidden" id="loginError">—</p>
+      <button type="submit" class="btn primary lg" id="loginSubmit" data-i18n="Sign in">Sign in</button>
+    </form>
+    <p class="test-label" data-i18n="Accounts are issued by the system administrator">Accounts are issued by the system administrator</p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script src="pages.js"></script>
+<script src="people.js"></script>
+<script src="drive.js"></script>
+</body>
+</html>

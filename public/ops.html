@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl Cultivation Society — Admin</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f1e9db; --paper-2:#ebe2d1; --card:#fbf6ec; --card-2:#f6efdf;
+    --ink:#13322d; --ink-2:#3b5a54; --muted:#7c918a;
+    --line:rgba(19,50,45,.12); --line-strong:rgba(19,50,45,.22);
+    --teal:#2f7d73; --teal-deep:#1d5a53; --teal-soft:rgba(47,125,115,.14);
+    --coral:#dd7358; --coral-soft:rgba(221,115,88,.16);
+    --sun:#c9952f; --sun-soft:rgba(201,149,47,.18);
+    --ok:#2f7d63; --ok-soft:rgba(47,125,99,.13);
+    --danger:#bd4f46; --danger-soft:rgba(189,79,70,.13);
+    --radius:20px; --radius-sm:13px;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:"Figtree",-apple-system,"Segoe UI","Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    --shadow:0 14px 36px rgba(19,50,45,.10);
+    --shadow-sm:0 6px 18px rgba(19,50,45,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+    background:
+      radial-gradient(1000px 680px at 8% -10%, #e7ddc8 0%, transparent 55%),
+      radial-gradient(820px 600px at 98% 0%, #ecddc7 0%, transparent 52%),
+      linear-gradient(180deg,var(--paper) 0%,var(--paper-2) 100%);
+    background-attachment:fixed;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.34'/%3E%3C/svg%3E");
+    opacity:.35; mix-blend-mode:multiply;
+  }
+  button{font-family:inherit;cursor:pointer}
+  .hidden{display:none !important}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(241,233,219,.86); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{max-width:1240px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; gap:22px; flex-wrap:wrap}
+  .brand{display:flex; align-items:center; gap:13px}
+  a.brand{text-decoration:none; color:inherit; border-radius:12px; padding:4px 8px 4px 2px; margin:-4px 0 -4px -2px; transition:background .18s}
+  a.brand:hover{background:rgba(47,125,115,.08)}
+  a.brand:hover .pearl{box-shadow:0 0 0 1px rgba(19,50,45,.18), 0 6px 14px rgba(19,50,45,.22), inset -3px -4px 8px rgba(19,50,45,.18)}
+  a.brand:focus-visible{outline:2px solid var(--teal); outline-offset:2px}
+  .pearl{
+    width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #ffffff 0%, #e8e2f2 26%, #b9cfe0 58%, #7e9db3 100%);
+    box-shadow:0 0 0 1px rgba(19,50,45,.14), 0 4px 10px rgba(19,50,45,.16), inset -3px -4px 8px rgba(19,50,45,.18);
+    flex:none;
+  }
+  .brand h1{font-family:var(--serif); font-size:19px; margin:0; font-weight:600; letter-spacing:.01em; line-height:1.1}
+  .brand small{display:block; font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted)}
+  nav.tabs{display:flex; gap:4px; margin-left:8px; flex-wrap:wrap}
+  nav.tabs button{
+    border:1px solid transparent; background:transparent; color:var(--ink-2);
+    padding:9px 15px; border-radius:999px; font-size:14px; font-weight:500; letter-spacing:.01em;
+    transition:background .18s,color .18s,border-color .18s;
+  }
+  nav.tabs button:hover{background:rgba(47,125,115,.08)}
+  nav.tabs button.active{background:var(--teal); color:#f7f2e7; border-color:var(--teal-deep); box-shadow:0 4px 12px rgba(29,90,83,.24)}
+  .who{margin-left:auto; display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted)}
+  .who b{color:var(--ink); font-weight:600}
+  .lang-btn{
+    border:1px solid var(--line-strong); background:transparent; color:var(--ink-2);
+    padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:600; transition:.16s;
+  }
+  .lang-btn:hover{background:var(--teal-soft); color:var(--teal-deep); border-color:transparent}
+
+  /* ---------- layout ---------- */
+  main{position:relative; z-index:1; max-width:1240px; margin:0 auto; padding:34px 28px 70px}
+  .lede{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:26px; flex-wrap:wrap}
+  .lede h2{font-family:var(--serif); font-size:34px; font-weight:600; margin:0 0 4px; letter-spacing:-.01em}
+  .lede p{margin:0; color:var(--muted); font-size:14.5px}
+  .lede-actions{display:flex; gap:8px; flex-wrap:wrap}
+  .grid{display:grid; gap:20px}
+  .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* 換水頁：左邊固定狀態欄，右邊疊交收與歷史 */
+  .water-grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;align-items:start}
+  .water-stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+  @media (max-width:980px){ .water-grid{grid-template-columns:1fr} }
+  @media (max-width:980px){ .grid.two,.grid.three{grid-template-columns:1fr} }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px 24px; box-shadow:var(--shadow-sm); position:relative; overflow:hidden;
+  }
+  .card + .card{margin-top:20px}
+  .card h3{font-family:var(--serif); font-size:18px; margin:0 0 14px; font-weight:600; display:flex; align-items:center; gap:10px}
+  .card h3 .dot{width:8px; height:8px; border-radius:50%; background:var(--teal); flex:none}
+  .kpi{font-family:var(--serif); font-size:46px; line-height:1; letter-spacing:-.02em; margin:6px 0 2px}
+  .kpi small{font-size:15px; color:var(--muted); font-family:var(--sans); letter-spacing:.04em; margin-left:6px}
+  .sub{color:var(--muted); font-size:13px}
+  .rowline{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:11px 0; border-top:1px solid var(--line)}
+  .rowline:first-of-type{border-top:0}
+  .pill{display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:999px; font-size:12px; font-weight:600; letter-spacing:.04em; border:1px solid var(--line-strong)}
+  .pill.ok{background:var(--ok-soft); color:var(--ok); border-color:transparent}
+  .pill.warn{background:var(--sun-soft); color:#8a611a; border-color:transparent}
+  .pill.bad{background:var(--danger-soft); color:var(--danger); border-color:transparent}
+  .pill.idle{background:rgba(19,50,45,.06); color:var(--muted); border-color:transparent}
+
+  /* ---------- tables ---------- */
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th{text-align:left; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:600; padding:0 12px 9px 0; border-bottom:1px solid var(--line-strong)}
+  td{padding:12px 12px 12px 0; border-bottom:1px solid var(--line); vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td.mono,th.mono{font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:13px}
+  .empty{padding:26px 0; text-align:center; color:var(--muted); font-size:14px}
+
+  /* ---------- checklist editor ---------- */
+  .cl-row{display:grid; grid-template-columns:22px 34px 1fr 1.2fr 40px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line)}
+  .cl-row:last-of-type{border-bottom:0}
+  .cl-row .idx{font-family:var(--serif); font-size:17px; color:var(--muted); text-align:center}
+  .drag-handle{
+    border:0; background:transparent; color:var(--muted); font-size:16px; line-height:1;
+    padding:4px 0; cursor:grab; user-select:none; touch-action:none;
+    -webkit-touch-callout:none; -webkit-user-select:none;
+  }
+  .drag-handle:hover{color:var(--teal)}
+  .drag-handle:active{cursor:grabbing}
+  .cl-row.dragging{opacity:.45}
+  .cl-row.drop-before{box-shadow:inset 0 2px 0 var(--teal)}
+  .cl-row.drop-after{box-shadow:inset 0 -2px 0 var(--teal)}
+  .cl-ghost{
+    position:fixed; z-index:9999; transform:translate(-50%,-50%);
+    padding:9px 16px; border-radius:999px; background:var(--teal); color:#f7f2e7;
+    font-size:13px; font-weight:600; box-shadow:0 12px 26px rgba(19,50,45,.3);
+    pointer-events:none; max-width:70vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  input[type=text],input[type=email],input[type=password],select{
+    width:100%; padding:11px 13px; border-radius:var(--radius-sm); border:1px solid var(--line-strong);
+    background:var(--card-2); color:var(--ink); font-family:inherit; font-size:14px; transition:border-color .16s,box-shadow .16s;
+  }
+  input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,select:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-soft)}
+  input[type=text]::placeholder,input[type=email]::placeholder{color:#a8b6b0}
+  input:disabled,select:disabled{opacity:.6; cursor:not-allowed}
+  .icon-btn{
+    width:38px; height:38px; border-radius:11px; border:1px solid var(--line-strong); background:transparent;
+    color:var(--muted); font-size:17px; display:grid; place-items:center; transition:.16s;
+  }
+  .icon-btn:hover{background:var(--danger-soft); color:var(--danger); border-color:transparent}
+  .btn{
+    border:1px solid var(--line-strong); background:var(--card); color:var(--ink);
+    padding:11px 20px; border-radius:999px; font-size:14px; font-weight:600; letter-spacing:.01em; transition:.16s;
+  }
+  .btn:hover{background:var(--card-2)}
+  .btn.primary{background:var(--teal); color:#f7f2e7; border-color:var(--teal-deep); box-shadow:0 5px 14px rgba(29,90,83,.2)}
+  .btn.primary:hover{background:var(--teal-deep)}
+  .btn[disabled]{opacity:.45; cursor:not-allowed}
+  .btn.tiny{padding:6px 13px; font-size:12.5px}
+  .btn.danger{color:var(--danger); border-color:rgba(189,79,70,.35)}
+  .btn.danger:hover{background:var(--danger-soft); border-color:transparent}
+  .actions{display:flex; gap:10px; justify-content:flex-end; margin-top:18px}
+
+  /* ---------- chips ---------- */
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px}
+  .chips button{
+    border:1px solid var(--line-strong); background:transparent; color:var(--ink-2);
+    padding:7px 14px; border-radius:999px; font-size:13px; font-weight:500; transition:.16s;
+  }
+  .chips button.active{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+
+  /* ---------- roster ---------- */
+  .roster{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px}
+  .person{
+    display:flex; align-items:center; gap:11px; padding:11px 13px; border-radius:var(--radius-sm);
+    border:1px solid var(--line); background:var(--card-2); cursor:pointer; transition:.16s; text-align:left;
+  }
+  .person:hover{border-color:var(--line-strong)}
+  .person .ini{
+    width:34px; height:34px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:var(--teal-soft); color:var(--teal-deep); font-weight:700; font-size:13px;
+  }
+  .person .nm{font-size:13.5px; font-weight:600; line-height:1.25}
+  .person .meta{font-size:11px; color:var(--muted); letter-spacing:.03em}
+  .person.absent{background:var(--danger-soft); border-color:transparent}
+  .person.absent .ini{background:#f3d9d5; color:var(--danger)}
+  .person .state{margin-left:auto; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:700}
+  .person.absent .state{color:var(--danger)}
+
+  /* ---------- accounts ---------- */
+  .acct-table td{padding-top:10px; padding-bottom:10px}
+  .av{
+    width:36px; height:36px; border-radius:50%; flex:none; display:grid; place-items:center; overflow:hidden;
+    background:var(--teal-soft); color:var(--teal-deep); font-weight:700; font-size:12px; letter-spacing:.02em;
+  }
+  .av img{width:100%; height:100%; object-fit:cover; display:block}
+  .acct-actions{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+  .acct-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px}
+  @media (max-width:820px){ .acct-grid{grid-template-columns:1fr} .acct-table th:nth-child(2),.acct-table td:nth-child(2){display:none} }
+  .field select{appearance:none; background-image:linear-gradient(45deg,transparent 49%,var(--muted) 50%),linear-gradient(-45deg,transparent 49%,var(--muted) 50%); background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px}
+  .check{display:flex; align-items:center; gap:9px; font-size:13.5px; color:var(--ink-2); margin:2px 0 4px; cursor:pointer; user-select:none}
+  .check input{width:16px; height:16px; accent-color:var(--teal); flex:none}
+  .check.disabled{opacity:.5; cursor:not-allowed}
+  .acct-avatar-row{display:flex; gap:14px; align-items:center; padding:14px 0 2px; margin-top:10px; border-top:1px solid var(--line)}
+  .acct-avatar-row .av{width:56px; height:56px; font-size:16px}
+  .acct-avatar-row p{margin:0 0 8px}
+
+  /* ---------- share ---------- */
+  .share-who{display:flex; align-items:center; gap:12px; margin-bottom:14px}
+  .share-who .av{width:44px; height:44px; font-size:14px}
+  .share-who b{display:block; font-size:15px}
+  .share-line{margin:12px 0 14px}
+  .share-copy{display:flex; gap:8px; align-items:center; margin-top:6px}
+  .share-copy code{
+    flex:1; min-width:0; overflow:auto; padding:10px 12px; border-radius:10px;
+    background:var(--card-2); border:1px solid var(--line); font-size:13px;
+    font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+  }
+  .share-pw{
+    font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+    font-size:26px; letter-spacing:.16em; text-align:center; padding:16px;
+    border-radius:12px; background:var(--teal-soft); color:var(--teal-deep);
+    margin:14px 0 6px; user-select:all;
+  }
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:34px; transform:translateX(-50%) translateY(16px);
+    background:var(--ink); color:var(--paper); padding:13px 24px; border-radius:999px;
+    font-size:14px; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:.22s; z-index:60;
+    max-width:min(560px,92vw); text-align:center;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  /* ---------- login ---------- */
+  .login-screen{position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:rgba(241,233,219,.94); backdrop-filter:blur(8px)}
+  .login-card{width:min(420px,92vw); background:var(--card); border:1px solid var(--line); border-radius:26px; padding:34px 34px 30px; box-shadow:var(--shadow)}
+  .login-head{display:flex; align-items:center; gap:14px; margin-bottom:26px}
+  .login-head h2{font-family:var(--serif); font-size:23px; margin:0; font-weight:600; line-height:1.15}
+  .login-head p{margin:2px 0 0; font-size:12.5px; color:var(--muted)}
+  .login-back{display:block; margin-top:16px; text-align:center; font-size:12.5px; font-weight:600; color:var(--muted); text-decoration:none; transition:color .16s}
+  .login-back:hover{color:var(--teal-deep)}
+  .field{display:block; margin-bottom:14px}
+  .field span{display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:6px}
+  .field input{
+    width:100%; padding:12px 14px; border-radius:var(--radius-sm); border:1px solid var(--line-strong);
+    background:var(--card-2); font-family:inherit; font-size:15px; color:var(--ink);
+  }
+  .field input:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-soft)}
+  .login-error{color:var(--danger); font-size:13px; margin:0 0 12px}
+</style>
+</head>
+<body>
+
+<header id="topbar" class="hidden">
+  <div class="bar">
+    <a class="brand" href="/" data-i18n-title="Back to the main console" title="Back to the main console">
+      <div class="pearl" aria-hidden="true"></div>
+      <div>
+        <h1 class="brand-long">Pearl Cultivation Society</h1>
+        <small data-i18n="Admin">Admin</small>
+      </div>
+    </a>
+    <nav class="tabs" id="tabs">
+      <button data-tab="water" class="active" data-i18n="Water change">Water change</button>
+      <button data-tab="checklist" data-i18n="Checklist">Checklist</button>
+      <button data-tab="manual" data-i18n="Manual readings">Manual readings</button>
+      <button data-tab="debug" data-i18n="Debug log">Debug log</button>
+      <button data-tab="roster" data-i18n="Attendance">Attendance</button>
+      <button data-tab="accounts" id="tabAccounts" class="hidden" data-i18n="Accounts">Accounts</button>
+      <button data-tab="open" id="tabOpen" class="hidden" data-i18n="Open platform">Open platform</button>
+    </nav>
+    <div class="who">
+      <b id="whoName">—</b>
+      <span id="whoRole">—</span>
+      <button class="lang-btn" id="langToggle" type="button">繁體中文</button>
+      <button class="btn" id="signOut" style="padding:7px 14px;font-size:12.5px" data-i18n="Sign out">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="app" class="hidden">
+
+  <!-- water -->
+  <section data-view="water">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Water change & handover">Water change &amp; handover</h2>
+        <p data-i18n="Run the change on the Pi screen; this page shows status and history.">Run the change on the Pi screen; this page shows status and history.</p>
+      </div>
+      <span class="pill idle" id="wcPill">—</span>
+    </div>
+
+    <div class="water-grid">
+      <div class="card">
+        <h3><span class="dot"></span><span data-i18n="Current status">Current status</span></h3>
+        <div class="kpi" id="wcLeft">—<small data-i18n="remaining">remaining</small></div>
+        <div class="rowline"><span class="sub" data-i18n="Started">Started</span><b id="wcStart">—</b></div>
+        <div class="rowline"><span class="sub" data-i18n="Extensions">Extensions</span><b id="wcExtends">—</b></div>
+        <div class="rowline"><span class="sub" data-i18n="Operator">Operator</span><b id="wcBy">—</b></div>
+        <div class="rowline"><span class="sub" data-i18n="Pumps">Pumps</span><b id="wcPumps">—</b></div>
+      </div>
+
+      <div class="water-stack">
+        <div class="card">
+          <h3><span class="dot"></span><span data-i18n="Latest cross-check">Latest cross-check</span></h3>
+          <div id="ccSummary"><div class="empty" data-i18n="No records yet">No records yet</div></div>
+        </div>
+
+        <div class="card">
+          <h3><span class="dot"></span><span data-i18n="Water change history">Water change history</span></h3>
+          <table>
+            <thead><tr>
+              <th class="mono" data-i18n="Start">Start</th>
+              <th class="mono" data-i18n="End">End</th>
+              <th data-i18n="Operator">Operator</th>
+              <th data-i18n="Extensions">Extensions</th>
+              <th data-i18n="Status">Status</th>
+            </tr></thead>
+            <tbody id="wcHistory"><tr><td colspan="5" class="empty" data-i18n="No records yet">No records yet</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- checklist -->
+  <section data-view="checklist" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Handover checklist">Handover checklist</h2>
+        <p data-i18n="After a water change the Pi asks students to check each item. Edit them here.">After a water change the Pi asks students to check each item. Edit them here.</p>
+      </div>
+      <button class="btn" id="clAdd" data-i18n="+ Add item">+ Add item</button>
+    </div>
+    <div class="card">
+      <div id="clList"></div>
+      <div class="actions">
+        <button class="btn" id="clReset" data-i18n="Restore defaults">Restore defaults</button>
+        <button class="btn primary" id="clSave" data-i18n="Save">Save</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- manual -->
+  <section data-view="manual" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Manual readings">Manual readings</h2>
+        <p data-i18n="Reagent results typed on the Pi screen, newest first.">Reagent results typed on the Pi screen, newest first.</p>
+      </div>
+      <button class="btn" id="manualRefresh" data-i18n="Refresh">Refresh</button>
+    </div>
+    <div class="chips" id="metricChips"></div>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th class="mono" data-i18n="Time">Time</th>
+          <th data-i18n="Metric">Metric</th>
+          <th class="mono" data-i18n="Value">Value</th>
+          <th data-i18n="Entered by">Entered by</th>
+          <th data-i18n="Note">Note</th>
+        </tr></thead>
+        <tbody id="manualRows"><tr><td colspan="5" class="empty" data-i18n="No readings yet">No readings yet</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- debug -->
+  <section data-view="debug" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Debug log">Debug log</h2>
+        <p data-i18n="Messages from the Pi debug page and device events.">Messages from the Pi debug page and device events.</p>
+      </div>
+      <button class="btn" id="debugRefresh" data-i18n="Refresh">Refresh</button>
+    </div>
+    <div class="card">
+      <div id="debugList"><div class="empty" data-i18n="No logs yet">No logs yet</div></div>
+    </div>
+  </section>
+
+  <!-- roster -->
+  <section data-view="roster" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Today's attendance">Today's attendance</h2>
+        <p data-i18n="Absent students are skipped by the cross-check draw.">Absent students are skipped by the cross-check draw.</p>
+      </div>
+      <span class="pill idle" id="rosterDate">—</span>
+    </div>
+    <div class="card">
+      <div class="roster" id="rosterGrid"></div>
+    </div>
+  </section>
+
+  <!-- accounts -->
+  <section data-view="accounts" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Accounts">Accounts</h2>
+        <p data-i18n="Create accounts, assign roles and control avatars.">Create accounts, assign roles and control avatars.</p>
+      </div>
+      <button class="btn primary" id="acctNew" data-i18n="+ New account">+ New account</button>
+    </div>
+
+    <div class="card">
+      <table class="acct-table">
+        <thead><tr>
+          <th style="width:52px"></th>
+          <th data-i18n="Name">Name</th>
+          <th data-i18n="Email">Email</th>
+          <th data-i18n="Role">Role</th>
+          <th data-i18n="Status">Status</th>
+          <th data-i18n="Created">Created</th>
+          <th data-i18n="Last sign-in">Last sign-in</th>
+          <th data-i18n="Password">Password</th>
+          <th data-i18n="Avatar rule">Avatar rule</th>
+          <th style="text-align:right" data-i18n="Actions">Actions</th>
+        </tr></thead>
+        <tbody id="acctRows"></tbody>
+      </table>
+    </div>
+
+    <div class="card hidden" id="acctEditorCard">
+      <h3><span class="dot"></span><span id="acctEditorTitle" data-i18n="New account">New account</span></h3>
+      <div class="acct-grid">
+        <label class="field" id="fEmail"><span data-i18n="Email">Email</span>
+          <input type="email" id="acctEmail" maxlength="120" autocomplete="off" placeholder="you@school.edu">
+        </label>
+        <label class="field" id="fName"><span data-i18n="Name">Name</span>
+          <input type="text" id="acctName" maxlength="60" autocomplete="off">
+        </label>
+        <label class="field" id="fRole"><span data-i18n="Role">Role</span>
+          <select id="acctRole">
+            <option value="teacher" data-i18n="Admin / Teacher">Admin / Teacher</option>
+            <option value="chairperson" data-i18n="Chairperson">Chairperson</option>
+            <option value="student" data-i18n="Student">Student</option>
+          </select>
+        </label>
+        <label class="field" id="fClass"><span data-i18n="Class (optional)">Class (optional)</span>
+          <input type="text" id="acctClass" maxlength="12" autocomplete="off" placeholder="5A">
+        </label>
+        <label class="field" id="fClassNo"><span data-i18n="Class no. (optional)">Class no. (optional)</span>
+          <input type="text" id="acctClassNo" maxlength="8" autocomplete="off" placeholder="12">
+        </label>
+        <label class="field" id="fCard"><span data-i18n="Linked student card (optional)">Linked student card (optional)</span>
+          <input type="text" id="acctCard" inputmode="numeric" autocomplete="off" placeholder="e.g. 10234">
+        </label>
+        <label class="field" id="fPolicy"><span data-i18n="Avatar rule">Avatar rule</span>
+          <select id="acctPolicy">
+            <option value="self" data-i18n="Members may change their own avatar">Members may change their own avatar</option>
+            <option value="locked" data-i18n="Locked — only an administrator can change it">Locked — only an administrator can change it</option>
+          </select>
+        </label>
+        <label class="field" id="fPw"><span id="acctPwLabel" data-i18n="Initial password">Initial password</span>
+          <input type="password" id="acctPw" minlength="6" autocomplete="new-password">
+        </label>
+        <label class="field hidden" id="fPw2"><span data-i18n="Confirm new password">Confirm new password</span>
+          <input type="password" id="acctPw2" minlength="6" autocomplete="new-password">
+        </label>
+      </div>
+
+      <label class="check" id="fForce">
+        <input type="checkbox" id="acctForce">
+        <span data-i18n="Force this member to set a new avatar">Force this member to set a new avatar</span>
+      </label>
+
+      <div class="acct-avatar-row hidden" id="fAvatarRow">
+        <span class="av" id="acctAvatarPreview"></span>
+        <div>
+          <p class="sub" data-i18n="Clear the avatar to force a new one on next sign-in.">Clear the avatar to force a new one on next sign-in.</p>
+          <button class="btn tiny danger" id="acctClearAvatar" type="button" data-i18n="Clear avatar">Clear avatar</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="acctCancel" data-i18n="Cancel">Cancel</button>
+        <button class="btn primary" id="acctSave" data-i18n="Save">Save</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="shareCard">
+      <h3><span class="dot"></span><span data-i18n="Share account">Share account</span></h3>
+      <div class="share-who" id="shareWho"></div>
+
+      <div class="share-line">
+        <span class="sub" data-i18n="Login address">Login address</span>
+        <div class="share-copy">
+          <code id="shareUrl">—</code>
+          <button class="btn tiny" id="shareCopyUrl" type="button" data-i18n="Copy link">Copy link</button>
+        </div>
+      </div>
+
+      <p class="sub" data-i18n="This password stays the same — reopening Share shows the same code. The member must change it after the first sign-in.">This password stays the same — reopening Share shows the same code. The member must change it after the first sign-in.</p>
+
+      <div class="actions" style="justify-content:flex-start;margin-top:12px">
+        <button class="btn" id="shareRotate" type="button" data-i18n="Show password">Show password</button>
+      </div>
+
+      <div class="hidden" id="shareResult">
+        <div class="share-pw" id="sharePw">—</div>
+        <p class="sub" data-i18n="Same code every time. Ask the member to change it right after signing in.">Same code every time. Ask the member to change it right after signing in.</p>
+        <div class="actions" style="justify-content:flex-start">
+          <button class="btn primary" id="shareCopyAll" type="button" data-i18n="Copy invite">Copy invite</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="shareClose" type="button" data-i18n="Close">Close</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span><span data-i18n="My password">My password</span></h3>
+      <form id="pwForm">
+        <div class="acct-grid">
+          <label class="field"><span data-i18n="Current password">Current password</span>
+            <input type="password" id="pwCur" autocomplete="current-password" required>
+          </label>
+          <label class="field"><span data-i18n="New password">New password</span>
+            <input type="password" id="pwNew" minlength="6" autocomplete="new-password" required>
+          </label>
+          <label class="field"><span data-i18n="Confirm new password">Confirm new password</span>
+            <input type="password" id="pwNew2" minlength="6" autocomplete="new-password" required>
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit" data-i18n="Update password">Update password</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- open platform -->
+  <section data-view="open" class="hidden">
+    <div class="lede">
+      <div>
+        <h2 data-i18n="Open platform">Open platform</h2>
+        <p data-i18n="Review applications from other societies and issue API keys.">Review applications from other societies and issue API keys.</p>
+      </div>
+      <div class="lede-actions">
+        <a class="btn" href="/docs" target="_blank" rel="noopener" data-i18n="API docs">API docs</a>
+        <a class="btn" href="/platform" target="_blank" rel="noopener" data-i18n="Open portal">Open portal</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span><span data-i18n="Applications">Applications</span></h3>
+      <table>
+        <thead><tr>
+          <th data-i18n="Society">Society</th>
+          <th data-i18n="Contact">Contact</th>
+          <th data-i18n="Purpose">Purpose</th>
+          <th data-i18n="Applied">Applied</th>
+          <th data-i18n="Status">Status</th>
+          <th style="text-align:right" data-i18n="Actions">Actions</th>
+        </tr></thead>
+        <tbody id="openApps"><tr><td colspan="6" class="empty" data-i18n="No applications yet">No applications yet</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span><span data-i18n="Connected societies">Connected societies</span></h3>
+      <table>
+        <thead><tr>
+          <th data-i18n="Society">Society</th>
+          <th data-i18n="Dashboard slug">Dashboard slug</th>
+          <th data-i18n="API key">API key</th>
+          <th data-i18n="Last ingest">Last ingest</th>
+          <th data-i18n="Status">Status</th>
+          <th style="text-align:right" data-i18n="Actions">Actions</th>
+        </tr></thead>
+        <tbody id="openOrgs"><tr><td colspan="6" class="empty" data-i18n="No connected societies yet">No connected societies yet</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card hidden" id="openKeyCard">
+      <h3><span class="dot"></span><span data-i18n="New credentials">New credentials</span></h3>
+      <p class="sub" data-i18n="Copy these now — they will not be shown again.">Copy these now — they will not be shown again.</p>
+      <div class="rowline" id="openKeyRow"><span class="sub" data-i18n="API key">API key</span><code id="openKeyValue">—</code></div>
+      <div class="rowline" id="openManagerRow">
+        <span class="sub" data-i18n="Society manager">Society manager</span>
+        <span><code id="openManagerUser">—</code> · <code id="openManagerPass">—</code></span>
+      </div>
+      <div class="rowline"><span class="sub" data-i18n="Dashboard">Dashboard</span><a id="openKeyDash" href="/platform" target="_blank" rel="noopener">—</a></div>
+      <pre class="open-curl" id="openKeyCurl"></pre>
+      <div class="actions">
+        <button class="btn" id="openKeyCopy" type="button" data-i18n="Copy credentials">Copy credentials</button>
+        <button class="btn primary" id="openKeyClose" type="button" data-i18n="Done">Done</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="pearl" aria-hidden="true"></div>
+      <div>
+        <h2 data-i18n="Admin console">Admin console</h2>
+        <p>Pearl Cultivation Society</p>
+      </div>
+    </div>
+    <form id="loginForm" autocomplete="off">
+      <label class="field"><span data-i18n="Email">Email</span><input type="email" id="email" placeholder="you@school.edu" required></label>
+      <label class="field"><span data-i18n="Password">Password</span><input type="password" id="password" required></label>
+      <p class="login-error hidden" id="loginError">—</p>
+      <button class="btn primary" type="submit" style="width:100%;padding:13px" data-i18n="Sign in">Sign in</button>
+    </form>
+    <a class="login-back" href="/" data-i18n="Back to the main console">Back to the main console</a>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script src="i18n.js"></script>
+<script>
+/* 全站時間統一以香港時間（Asia/Hong_Kong，UTC+8）顯示，
+   以免使用者裝置時區不同而令時間對不上。 */
+(() => {
+  const TZ = 'Asia/Hong_Kong';
+  for (const name of ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']) {
+    const original = Date.prototype[name];
+    Date.prototype[name] = function (locales, options) {
+      const opts = Object.assign({}, options, { timeZone: TZ });
+      try {
+        return original.call(this, locales, opts);
+      } catch {
+        return original.call(this, undefined, opts);
+      }
+    };
+  }
+})();
+
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => [...document.querySelectorAll(sel)];
+  const t = (s) => (window.translatePhrase ? window.translatePhrase(s) : s);
+  const TOKEN_KEY = 'pearl.ops.token';
+  /* 主站同源登入：ops 沒有自己的 session 時，直接沿用控制台 token。 */
+  const SSO_KEY = 'pearl-tank-token';
+  let token = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(SSO_KEY) || '';
+  let me = null;
+  let data = { templates: [], ops: null, students: [], state: null, metric: 'all', tab: 'water' };
+  let accounts = [];
+  let acctMode = null;      /* 'new' | 'edit' | 'password' */
+  let createdAccount = null; /* 剛建立的帳號（用來自動顯示分享密碼） */
+  let acctTarget = null;
+  let acctClearAvatar = false;
+  let shareTarget = null;
+  let sharePassword = '';
+
+  const METRICS = {
+    no3: 'NO₃', no2: 'NO₂', nh4: 'NH₄', po4: 'PO₄',
+    kh: 'KH', ca: 'Ca', mg: 'Mg'
+  };
+
+  const ROLE_LABEL = { teacher: 'Admin / Teacher', chairperson: 'Chairperson', student: 'Student' };
+
+  const DEFAULT_CHECKLIST = [
+    { id: 'cl1', title: '廢水排空', hint: '確認排水桶已清空，記錄排水量（L）' },
+    { id: 'cl2', title: '補水泵斷電', hint: '確認 12V 補水泵電源已切斷，無回流' },
+    { id: 'cl3', title: '新水水質', hint: 'TDS 與缸內相差 ≤ 100 ppm、溫度與缸內相差 ≤1°C' },
+    { id: 'cl4', title: '循環泵與水流', hint: '開啟 24V 循環泵，確認出水方向正確' },
+    { id: 'cl5', title: '過濾與濾材', hint: '檢查過濾棉與濾材，水流暢順無堵塞' }
+  ];
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtTime = (ms) => {
+    if (!ms) return '—';
+    const d = new Date(ms);
+    return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const fmtDur = (sec) => {
+    const s = Math.max(0, Math.round(sec));
+    return `${Math.floor(s / 60)}:${pad(s % 60)}`;
+  };
+  const initials = (name) => String(name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  /* 一律以香港時間（UTC+8）顯示；沒有值時顯示破折號。 */
+  function fmtHKT(value) {
+    if (!value) return '—';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleString('zh-HK', {
+      timeZone: 'Asia/Hong_Kong',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { ...(opts.headers || {}) };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await fetch(path, {
+      ...opts,
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+    });
+    let payload = {};
+    try { payload = await res.json(); } catch { /* empty */ }
+    if (!res.ok) {
+      const err = new Error(payload.error || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return payload;
+  }
+
+  /* ---------- auth ---------- */
+  async function boot() {
+    if (localStorage.getItem('pearl-lock-pending') === '1') {
+      token = '';
+      sessionStorage.removeItem(TOKEN_KEY);
+      return showLogin();
+    }
+    if (!token) return showLogin();
+    try {
+      const { user } = await api('/api/me');
+      me = user;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      enter();
+    } catch {
+      token = '';
+      sessionStorage.removeItem(TOKEN_KEY);
+      showLogin();
+    }
+  }
+
+  function showLogin() {
+    $('#loginScreen').classList.remove('hidden');
+    $('#topbar').classList.add('hidden');
+    $('#app').classList.add('hidden');
+  }
+
+  function enter() {
+    $('#loginScreen').classList.add('hidden');
+    $('#topbar').classList.remove('hidden');
+    $('#app').classList.remove('hidden');
+    renderWho();
+    const isTeacher = me.role === 'teacher';
+    $('#clSave').disabled = !isTeacher;
+    $('#clAdd').disabled = !isTeacher;
+    $('#tabAccounts').classList.toggle('hidden', !isTeacher);
+    $('#tabOpen').classList.toggle('hidden', !isTeacher);
+    loadAll();
+  }
+
+  function renderWho() {
+    if (!me) return;
+    $('#whoName').textContent = me.name;
+    $('#whoRole').textContent = t(ROLE_LABEL[me.role] || me.role);
+  }
+
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#loginError');
+    errEl.classList.add('hidden');
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: $('#email').value.trim(), password: $('#password').value })
+      });
+      const payload = await res.json();
+      if (!res.ok) throw new Error(t(payload.error || 'Sign in failed'));
+      token = payload.token;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      me = payload.user;
+      enter();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  $('#signOut').addEventListener('click', async () => {
+    try { await api('/api/logout', { method: 'POST' }); } catch { /* ignore */ }
+    token = '';
+    sessionStorage.removeItem(TOKEN_KEY);
+    me = null;
+    showLogin();
+  });
+
+  /* ---------- tabs ---------- */
+  $('#tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-tab]');
+    if (!btn) return;
+    data.tab = btn.dataset.tab;
+    $$('#tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+    $$('main section[data-view]').forEach((sec) => sec.classList.toggle('hidden', sec.dataset.view !== data.tab));
+  });
+
+  /* ---------- open platform ---------- */
+  function openStatusPill(status) {
+    const cls = status === 'approved' ? 'ok' : status === 'pending' || status === 'suspended' ? 'warn' : 'danger';
+    const label = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', suspended: 'Suspended' }[status] || status;
+    return `<span class="pill ${cls}">${esc(t(label))}</span>`;
+  }
+
+  function renderOpen(apps) {
+    const queue = apps.filter((a) => a.status === 'pending' || a.status === 'rejected');
+    const connected = apps.filter((a) => a.status === 'approved' || a.status === 'suspended');
+
+    $('#openApps').innerHTML = queue.length ? queue.map((a) => `
+      <tr>
+        <td><b>${esc(a.org)}</b>${a.website ? `<br><span class="sub">${esc(a.website)}</span>` : ''}</td>
+        <td>${esc(a.contact)}<br><span class="sub">${esc(a.email)}</span></td>
+        <td class="open-purpose">${esc(a.purpose)}</td>
+        <td class="mono">${esc(fmtHKT(a.createdAt))}</td>
+        <td>${openStatusPill(a.status)}</td>
+        <td style="text-align:right;white-space:nowrap">
+          ${a.status !== 'approved' ? `<button class="btn tiny primary" data-open="${a.id}" data-act="approve">${esc(t('Approve'))}</button>` : ''}
+          ${a.status === 'pending' ? `<button class="btn tiny danger" data-open="${a.id}" data-act="reject">${esc(t('Reject'))}</button>` : ''}
+        </td>
+      </tr>`).join('') : `<tr><td colspan="6" class="empty">${esc(t('No applications yet'))}</td></tr>`;
+
+    $('#openOrgs').innerHTML = connected.length ? connected.map((a) => `
+      <tr>
+        <td><b>${esc(a.org)}</b><br><span class="sub">${esc(a.email)}</span></td>
+        <td><a href="/platform?org=${encodeURIComponent(a.slug)}" target="_blank" rel="noopener">${esc(a.slug)}</a>${a.managerUsername ? `<br><span class="sub">${esc(t('Manager'))}: ${esc(a.managerUsername)}</span>` : ''}</td>
+        <td class="mono">${esc(a.keyHint || '—')}</td>
+        <td class="mono">${esc(fmtHKT(a.lastIngestAt))}</td>
+        <td>${openStatusPill(a.status)}${a.status === 'approved' && (!a.lastIngestAt || Date.now() - Date.parse(a.lastIngestAt) > 86400000) ? `<br><span class="pf-stale">${esc(t('No data for 24h+'))}</span>` : ''}</td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn tiny" data-open="${a.id}" data-act="${a.status === 'suspended' ? 'resume' : 'suspend'}">${esc(t(a.status === 'suspended' ? 'Resume' : 'Suspend'))}</button>
+          <button class="btn tiny" data-open="${a.id}" data-act="rotate">${esc(t('Rotate key'))}</button>
+          <button class="btn tiny" data-open="${a.id}" data-act="manager-reset">${esc(t('Reset manager password'))}</button>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="6" class="empty">${esc(t('No connected societies yet'))}</td></tr>`;
+  }
+
+  async function loadOpenApps() {
+    try {
+      const data = await api('/api/open/admin/apps');
+      renderOpen(Array.isArray(data.apps) ? data.apps : []);
+    } catch (err) {
+      toast(t('Load failed') + '：' + err.message);
+    }
+  }
+
+  function showOpenKey(app, key, manager) {
+    $('#openKeyValue').textContent = key || '—';
+    $('#openManagerUser').textContent = (manager && manager.username) || '—';
+    $('#openManagerPass').textContent = (manager && manager.password) || '—';
+    $('#openKeyRow').classList.toggle('hidden', !key);
+    $('#openManagerRow').classList.toggle('hidden', !manager);
+    $('#openKeyCurl').classList.toggle('hidden', !key);
+    const dash = $('#openKeyDash');
+    dash.textContent = app.slug;
+    dash.href = `/platform?org=${encodeURIComponent(app.slug)}`;
+    $('#openKeyCurl').textContent = key ? [
+      `curl -X POST ${location.origin}/api/open/v1/ingest \\`,
+      `  -H 'Content-Type: application/json' \\`,
+      `  -H 'X-API-Key: ${key}' \\`,
+      `  -d '{"temperature":26.4,"ph":7.2,"tds":420,"level":82}'`
+    ].join('\n') : '';
+    $('#openKeyCard').classList.remove('hidden');
+    $('#openKeyCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-open]');
+    if (!btn) return;
+    const action = btn.dataset.act;
+    const id = btn.dataset.open;
+    if (action === 'reject' && !confirm(t('Reject this application?'))) return;
+    if (action === 'rotate' && !confirm(t('Rotate the key? The old key stops working immediately.'))) return;
+    if (action === 'manager-reset' && !confirm(t('Reset the society manager password? The old password stops working immediately.'))) return;
+    btn.disabled = true;
+    try {
+      const res = await api(`/api/open/admin/apps/${id}/${action}`, { method: 'POST' });
+      await loadOpenApps();
+      if ((res.key || res.manager) && res.app) showOpenKey(res.app, res.key, res.manager);
+      toast(t({
+        approve: 'Approved — key issued',
+        reject: 'Application rejected',
+        rotate: 'Key rotated',
+        suspend: 'Access suspended',
+        resume: 'Access resumed',
+        'manager-reset': 'Manager password reset'
+      }[action] || 'Done'));
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#openKeyCopy').addEventListener('click', async () => {
+    const lines = [];
+    if (!$('#openKeyRow').classList.contains('hidden')) lines.push(`API key: ${$('#openKeyValue').textContent}`);
+    if (!$('#openManagerRow').classList.contains('hidden')) {
+      lines.push(`Society manager: ${$('#openManagerUser').textContent}`);
+      lines.push(`Temporary password: ${$('#openManagerPass').textContent}`);
+    }
+    const ok = await copyText(lines.join('\n'));
+    toast(ok ? t('Copied') : t('Copy failed'));
+  });
+  $('#openKeyClose').addEventListener('click', () => $('#openKeyCard').classList.add('hidden'));
+
+  /* ---------- load ---------- */
+  async function loadAll() {
+    const safe = (p) => api(p).catch(() => null);
+    try {
+      const [cl, log, st, stu] = await Promise.all([
+        safe('/api/checklist'),
+        safe('/api/ops/log'),
+        safe('/api/state'),
+        safe('/api/students')
+      ]);
+      if (cl) data.templates = cl.templates || [];
+      if (log) data.ops = log;
+      if (st) data.state = st;
+      if (stu) data.students = stu.students || [];
+      renderWater();
+      renderChecklist();
+      renderManual();
+      renderDebug();
+      renderRoster();
+      if (me && me.role === 'teacher') await loadAccounts();
+      if (me && me.role === 'teacher') await loadOpenApps();
+    } catch (err) {
+      toast(t('Load failed') + '：' + err.message);
+    }
+  }
+
+  /* ---------- water ---------- */
+  function renderWater() {
+    const wc = (data.state && data.state.waterChange) || { status: 'idle' };
+    const pill = $('#wcPill');
+    const map = {
+      idle: ['idle', 'Idle'],
+      active: ['warn', 'In progress'],
+      checklist: ['ok', 'Awaiting handover'],
+      done: ['ok', 'Completed'],
+      cancelled: ['bad', 'Cancelled']
+    };
+    const [cls, label] = map[wc.status] || map.idle;
+    pill.className = 'pill ' + cls;
+    pill.textContent = t(label);
+
+    $('#wcLeft').innerHTML = (wc.status === 'active' ? fmtDur(wc.leftSec) : '—')
+      + `<small>${esc(t('remaining'))}</small>`;
+    $('#wcStart').textContent = wc.startedAt ? fmtTime(wc.startedAt) : '—';
+    $('#wcExtends').textContent = wc.extends != null ? `${wc.extends} / ${wc.maxExtends || 3}` : '—';
+    $('#wcBy').textContent = wc.by || '—';
+    const p = (data.state && data.state.pumps) || {};
+    $('#wcPumps').textContent = `12V ${p.topup ? 'ON' : 'OFF'} · 24V ${p.filter ? 'ON' : 'OFF'}`;
+
+    const ccs = (data.ops && data.ops.crosschecks) || [];
+    const done = ccs.filter((c) => c.completedAt);
+    if (!done.length) {
+      $('#ccSummary').innerHTML = `<div class="empty">${esc(t('No records yet'))}</div>`;
+    } else {
+      const latest = done[0];
+      const passed = latest.items.filter((i) => i.status === 'pass').length;
+      const failed = latest.items.filter((i) => i.status === 'fail').length;
+      $('#ccSummary').innerHTML = `
+        <div class="kpi">${passed}<small>/ ${latest.items.length} ${esc(t('items checked'))}</small></div>
+        <div class="rowline"><span class="sub">${esc(t('Checked at'))}</span><b>${fmtTime(latest.completedAt)}</b></div>
+        <div class="rowline"><span class="sub">${esc(t('Failed'))}</span><b>${failed}</b></div>
+        <div class="rowline"><span class="sub">${esc(t('Checked by'))}</span><b>${esc(latest.by || '—')}</b></div>`;
+    }
+
+    const rows = (data.ops && data.ops.waterChanges) || [];
+    $('#wcHistory').innerHTML = rows.length ? rows.map((r) => `
+      <tr>
+        <td class="mono">${fmtTime(r.startedAt)}</td>
+        <td class="mono">${fmtTime(r.endedAt)}</td>
+        <td>${esc(r.by || '—')}</td>
+        <td class="mono">${r.extends || 0}</td>
+        <td><span class="pill ${r.status === 'done' ? 'ok' : 'bad'}">${esc(t(r.status === 'done' ? 'Completed' : 'Cancelled'))}</span></td>
+      </tr>`).join('') : `<tr><td colspan="5" class="empty">${esc(t('No records yet'))}</td></tr>`;
+  }
+
+  /* ---------- checklist ---------- */
+  function renderChecklist() {
+    const editable = me && me.role === 'teacher';
+    $('#clList').innerHTML = data.templates.map((tpl, i) => `
+      <div class="cl-row" data-id="${esc(tpl.id)}" draggable="${editable ? 'true' : 'false'}">
+        <button class="drag-handle" type="button" ${editable ? '' : 'disabled'} title="${esc(t('Drag to reorder'))}">⠿</button>
+        <div class="idx">${String(i + 1).padStart(2, '0')}</div>
+        <input type="text" class="cl-title" draggable="false" value="${esc(tpl.title)}" maxlength="40" placeholder="${esc(t('Item name'))}" ${editable ? '' : 'disabled'}>
+        <input type="text" class="cl-hint" draggable="false" value="${esc(tpl.hint || '')}" maxlength="80" placeholder="${esc(t('Hint shown to students'))}" ${editable ? '' : 'disabled'}>
+        <button class="icon-btn cl-del" ${editable ? '' : 'disabled'} title="${esc(t('Remove'))}">✕</button>
+      </div>`).join('') || `<div class="empty">${esc(t('Not configured yet'))}</div>`;
+  }
+
+  /* 尚未保存的輸入先寫回 data，避免拖曳重排時丟失。 */
+  function syncChecklistFromDom() {
+    $$('.cl-row').forEach((row) => {
+      const tpl = data.templates.find((item) => item.id === row.dataset.id);
+      if (!tpl) return;
+      tpl.title = row.querySelector('.cl-title').value;
+      tpl.hint = row.querySelector('.cl-hint').value;
+    });
+  }
+
+  let clDragId = null;
+
+  function clearDropMarkers() {
+    $$('.cl-row').forEach((row) => row.classList.remove('drop-before', 'drop-after'));
+  }
+
+  function markDropTarget(row, clientY, dragId) {
+    if (!row || row.dataset.id === dragId) return;
+    const rect = row.getBoundingClientRect();
+    row.classList.add(clientY > rect.top + rect.height / 2 ? 'drop-after' : 'drop-before');
+  }
+
+  function applyChecklistReorder(dragId, target, clientY) {
+    const from = data.templates.findIndex((tpl) => tpl.id === dragId);
+    if (from < 0) return false;
+    const [moved] = data.templates.splice(from, 1);
+    let to = data.templates.length;
+    if (target && target.dataset.id !== dragId) {
+      const targetIndex = data.templates.findIndex((tpl) => tpl.id === target.dataset.id);
+      if (targetIndex >= 0) {
+        const rect = target.getBoundingClientRect();
+        to = targetIndex + (clientY > rect.top + rect.height / 2 ? 1 : 0);
+      }
+    }
+    data.templates.splice(to, 0, moved);
+    return true;
+  }
+
+  $('#clList').addEventListener('dragstart', (e) => {
+    const row = e.target.closest('.cl-row');
+    if (!row || row.getAttribute('draggable') !== 'true') return;
+    syncChecklistFromDom();
+    clDragId = row.dataset.id;
+    row.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', clDragId); } catch { /* older browsers */ }
+  });
+
+  $('#clList').addEventListener('dragover', (e) => {
+    if (!clDragId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearDropMarkers();
+    markDropTarget(e.target.closest('.cl-row'), e.clientY, clDragId);
+  });
+
+  $('#clList').addEventListener('drop', (e) => {
+    if (!clDragId) return;
+    e.preventDefault();
+    const target = e.target.closest('.cl-row');
+    if (applyChecklistReorder(clDragId, target, e.clientY)) {
+      clDragId = null;
+      renderChecklist();
+      toast(t('Order updated — remember to save'));
+    }
+  });
+
+  $('#clList').addEventListener('dragend', () => {
+    clDragId = null;
+    $$('.cl-row').forEach((row) => row.classList.remove('dragging', 'drop-before', 'drop-after'));
+  });
+
+  /* ---------- 長按拖動（手機／觸控） ---------- */
+  const LONG_PRESS_MS = 260;
+  let clTouch = null;
+
+  function clGhostMove(ghost, x, y) {
+    ghost.style.left = `${x}px`;
+    ghost.style.top = `${y}px`;
+  }
+
+  $('#clList').addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return; /* 桌面交回 HTML5 拖放 */
+    const handle = e.target.closest('.drag-handle');
+    if (!handle) return;
+    const row = handle.closest('.cl-row');
+    if (!row || row.getAttribute('draggable') !== 'true') return;
+    e.preventDefault();
+    syncChecklistFromDom();
+
+    const title = row.querySelector('.cl-title').value.trim();
+    clTouch = {
+      id: row.dataset.id,
+      row,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+      timer: null,
+      ghost: null
+    };
+
+    clTouch.timer = setTimeout(() => {
+      if (!clTouch) return;
+      clTouch.active = true;
+      row.classList.add('dragging');
+      const ghost = document.createElement('div');
+      ghost.className = 'cl-ghost';
+      ghost.textContent = `⠿ ${title || t('Item name')}`;
+      document.body.appendChild(ghost);
+      clTouch.ghost = ghost;
+      clGhostMove(ghost, clTouch.startX, clTouch.startY - 40);
+      if (navigator.vibrate) navigator.vibrate(15);
+      toast(t('Keep holding and drag to reorder'));
+    }, LONG_PRESS_MS);
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!clTouch) return;
+    if (!clTouch.active) {
+      const moved = Math.abs(e.clientX - clTouch.startX) > 10 || Math.abs(e.clientY - clTouch.startY) > 10;
+      if (moved) {
+        clearTimeout(clTouch.timer);
+        clTouch = null;
+      }
+      return;
+    }
+    e.preventDefault();
+    if (clTouch.ghost) clGhostMove(clTouch.ghost, e.clientX, e.clientY - 40);
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    clearDropMarkers();
+    markDropTarget(under && under.closest('.cl-row'), e.clientY, clTouch.id);
+    /* 靠近視窗上下緣時自動捲動 */
+    if (e.clientY < 80) window.scrollBy(0, -10);
+    else if (e.clientY > window.innerHeight - 80) window.scrollBy(0, 10);
+  }, { passive: false });
+
+  function endTouchDrag(e, cancelled) {
+    if (!clTouch) return;
+    clearTimeout(clTouch.timer);
+    const active = clTouch.active;
+    const id = clTouch.id;
+    const ghost = clTouch.ghost;
+    const row = clTouch.row;
+    clTouch = null;
+    if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    if (row) row.classList.remove('dragging');
+    clearDropMarkers();
+    if (!active || cancelled) return;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = under && under.closest('.cl-row');
+    if (applyChecklistReorder(id, target, e.clientY)) {
+      renderChecklist();
+      toast(t('Order updated — remember to save'));
+    }
+  }
+
+  document.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
+    endTouchDrag(e, false);
+  });
+
+  document.addEventListener('pointercancel', (e) => {
+    if (e.pointerType === 'mouse') return;
+    endTouchDrag(e, true);
+  });
+
+  $('#clList').addEventListener('contextmenu', (e) => {
+    if (clTouch && clTouch.active) e.preventDefault();
+  });
+
+  $('#clAdd').addEventListener('click', () => {
+    if (data.templates.length >= 12) return toast(t('Maximum 12 items'));
+    data.templates.push({ id: 'cl' + Date.now().toString(36), title: '', hint: '' });
+    renderChecklist();
+    const inputs = $$('.cl-title');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  $('#clList').addEventListener('click', (e) => {
+    if (!e.target.closest('.cl-del')) return;
+    const row = e.target.closest('.cl-row');
+    data.templates = data.templates.filter((tpl) => tpl.id !== row.dataset.id);
+    renderChecklist();
+  });
+
+  $('#clSave').addEventListener('click', async () => {
+    const templates = $$('.cl-row').map((row, i) => ({
+      id: row.dataset.id || `cl${i + 1}`,
+      title: row.querySelector('.cl-title').value.trim(),
+      hint: row.querySelector('.cl-hint').value.trim()
+    })).filter((tpl) => tpl.title);
+    if (!templates.length) return toast(t('At least one item is required'));
+    try {
+      const res = await api('/api/checklist', { method: 'POST', body: { templates } });
+      data.templates = res.templates;
+      renderChecklist();
+      toast(t('Saved'));
+    } catch (err) {
+      toast(t('Save failed') + '：' + t(err.message));
+    }
+  });
+
+  $('#clReset').addEventListener('click', () => {
+    data.templates = DEFAULT_CHECKLIST.map((tpl) => ({ ...tpl }));
+    renderChecklist();
+    toast(t('Restored — remember to save'));
+  });
+
+  /* ---------- manual ---------- */
+  function renderMetricChips() {
+    const chips = [{ key: 'all', label: 'All' }, ...Object.entries(METRICS).map(([k, v]) => ({ key: k, label: v }))];
+    $('#metricChips').innerHTML = chips.map((c) => (
+      `<button data-metric="${c.key}" class="${data.metric === c.key ? 'active' : ''}">${esc(t(c.label))}</button>`
+    )).join('');
+  }
+
+  $('#metricChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-metric]');
+    if (!btn) return;
+    data.metric = btn.dataset.metric;
+    renderMetricChips();
+    renderManual();
+  });
+
+  function renderManual() {
+    renderMetricChips();
+    const all = (data.ops && data.ops.manual) || [];
+    const rows = all.filter((r) => data.metric === 'all' || r.metric === data.metric);
+    $('#manualRows').innerHTML = rows.length ? rows.map((r) => `
+      <tr>
+        <td class="mono">${fmtTime(r.at)}</td>
+        <td>${METRICS[r.metric] || esc(r.metric)}</td>
+        <td class="mono"><b>${esc(r.value)}</b></td>
+        <td>${esc(r.by || '—')}</td>
+        <td class="sub">${esc(r.note || '')}</td>
+      </tr>`).join('') : `<tr><td colspan="5" class="empty">${esc(t('No readings yet'))}</td></tr>`;
+  }
+
+  $('#manualRefresh').addEventListener('click', loadAll);
+
+  /* ---------- debug ---------- */
+  function renderDebug() {
+    const rows = (data.ops && data.ops.debug) || [];
+    $('#debugList').innerHTML = rows.length ? rows.map((r) => {
+      const cls = r.level === 'error' ? 'bad' : r.level === 'warn' ? 'warn' : 'idle';
+      return `<div class="rowline">
+        <div style="min-width:0">
+          <div style="font-size:14px">${esc(r.msg)}</div>
+          <div class="sub">${fmtTime(r.at)} · ${esc(r.by || 'kiosk')}</div>
+        </div>
+        <span class="pill ${cls}">${esc(r.level)}</span>
+      </div>`;
+    }).join('') : `<div class="empty">${esc(t('No logs yet'))}</div>`;
+  }
+
+  $('#debugRefresh').addEventListener('click', loadAll);
+
+  /* ---------- roster ---------- */
+  function renderRoster() {
+    const date = new Date();
+    $('#rosterDate').textContent = `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
+    const absent = new Set(((data.ops && data.ops.absences) || {})[`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`] || []);
+    $('#rosterGrid').innerHTML = data.students.map((s) => {
+      const isAbsent = absent.has(Number(s.uid));
+      return `<button class="person ${isAbsent ? 'absent' : ''}" data-uid="${s.uid}" data-absent="${isAbsent ? '1' : '0'}">
+        <span class="ini">${esc(initials(s.name))}</span>
+        <span>
+          <span class="nm">${esc(s.name)}</span>
+          <span class="meta">${esc(s.className)} · ${esc(s.classNo)}</span>
+        </span>
+        <span class="state">${esc(t(isAbsent ? 'Absent' : 'Present'))}</span>
+      </button>`;
+    }).join('') || `<div class="empty">${esc(t('No students imported'))}</div>`;
+  }
+
+  $('#rosterGrid').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.person');
+    if (!btn) return;
+    const nowAbsent = btn.dataset.absent === '1';
+    try {
+      await api('/api/ops/absence', { method: 'POST', body: { uid: Number(btn.dataset.uid), absent: !nowAbsent } });
+      btn.dataset.absent = nowAbsent ? '0' : '1';
+      btn.classList.toggle('absent', !nowAbsent);
+      btn.querySelector('.state').textContent = t(nowAbsent ? 'Present' : 'Absent');
+    } catch (err) {
+      toast(t('Update failed') + '：' + t(err.message));
+    }
+  });
+
+  /* ---------- accounts ---------- */
+  async function loadAccounts() {
+    try {
+      const res = await api('/api/accounts');
+      accounts = res.accounts || [];
+    } catch {
+      accounts = [];
+    }
+    renderAccounts();
+  }
+
+  function avatarMark(account) {
+    if (account.avatar) return `<span class="av"><img src="${esc(account.avatar)}" alt=""></span>`;
+    return `<span class="av">${esc(initials(account.name))}</span>`;
+  }
+
+  function avatarRulePill(account) {
+    const bits = [];
+    const locked = account.avatarPolicy === 'locked';
+    bits.push(`<span class="pill ${locked ? 'bad' : 'ok'}">${esc(t(locked ? 'Locked' : 'Self-service'))}</span>`);
+    if (account.mustChangeAvatar) bits.push(`<span class="pill warn">${esc(t('Must change'))}</span>`);
+    if (!account.avatar) bits.push(`<span class="pill idle">${esc(t('No avatar'))}</span>`);
+    return bits.join(' ');
+  }
+
+  function renderAccounts() {
+    const rows = $('#acctRows');
+    if (!accounts.length) {
+      rows.innerHTML = `<tr><td colspan="10" class="empty">${esc(t('No accounts yet'))}</td></tr>`;
+      return;
+    }
+    rows.innerHTML = accounts.map((a) => `
+      <tr data-email="${esc(a.email)}">
+        <td>${avatarMark(a)}</td>
+        <td><b>${esc(a.name)}</b>${(() => {
+          const cls = [a.className, a.classNo].filter(Boolean).join(' ');
+          return cls ? `<br><span class="sub mono">${esc(cls)}</span>` : '';
+        })()}${a.builtin ? ` <span class="pill idle">${esc(t('Built-in'))}</span>` : ''}</td>
+        <td class="mono">${esc(a.email)}</td>
+        <td><span class="pill idle">${esc(t(ROLE_LABEL[a.role] || a.role))}</span></td>
+        <td>${a.hasLoggedIn ? '' : '<span class="pill warn">PENDING</span>'}</td>
+        <td class="mono">${esc(fmtHKT(a.createdAt))}</td>
+        <td class="mono">${esc(fmtHKT(a.lastLoginAt))}</td>
+        <td class="mono">${a.password
+          ? `<span class="pw-cell" data-shown="0">••••••••</span>
+             <button class="btn tiny" data-act="reveal" data-email="${esc(a.email)}">${esc(t('Show'))}</button>
+             <button class="btn tiny" data-act="copypw" data-email="${esc(a.email)}">${esc(t('Copy'))}</button>`
+          : `<button class="btn tiny" data-act="reveal" data-email="${esc(a.email)}">${esc(t('Show password'))}</button>`}</td>
+        <td>${avatarRulePill(a)}</td>
+        <td>
+          <div class="acct-actions">
+            <button class="btn tiny" data-act="edit" data-email="${esc(a.email)}">${esc(t('Edit'))}</button>
+            ${a.builtin ? '' : `<button class="btn tiny" data-act="share" data-email="${esc(a.email)}">${esc(t('Share'))}</button>`}
+            <button class="btn tiny" data-act="password" data-email="${esc(a.email)}">${esc(t('Reset password'))}</button>
+            ${a.builtin ? '' : `<button class="btn tiny danger" data-act="remove" data-email="${esc(a.email)}">${esc(t('Remove'))}</button>`}
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  $('#acctRows').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const account = accounts.find((a) => a.email === btn.dataset.email);
+    if (!account) return;
+    if (btn.dataset.act === 'edit') openEditor('edit', account);
+    else if (btn.dataset.act === 'password') openEditor('password', account);
+    else if (btn.dataset.act === 'share') openShare(account);
+    else if (btn.dataset.act === 'reveal') {
+      const tr = btn.closest('tr');
+      const cell = tr ? tr.querySelector('.pw-cell') : null;
+      /* 舊帳號只有不可逆雜湊：不顯示、不生成，直接報錯提示改用重設。 */
+      if (!account.password) {
+        toast(t('This account only has a hashed password, so it cannot be shown. Use Reset password to set a new one.'));
+        return;
+      }
+      if (!cell) return;
+      const shown = cell.dataset.shown === '1';
+      cell.textContent = shown ? '••••••••' : account.password;
+      cell.dataset.shown = shown ? '0' : '1';
+      btn.textContent = t(shown ? 'Show' : 'Hide');
+    }
+    else if (btn.dataset.act === 'copypw') {
+      copyText(account.password || '').then((ok) => toast(t(ok ? 'Copied' : 'Copy failed — select the text manually')));
+    }
+    else if (btn.dataset.act === 'remove') removeAccount(account);
+  });
+
+  function refreshPolicyState() {
+    const locked = $('#acctPolicy').value === 'locked';
+    $('#acctForce').disabled = locked || acctMode === 'password';
+    if (locked) $('#acctForce').checked = false;
+    $('#fForce').classList.toggle('disabled', $('#acctForce').disabled);
+  }
+
+  function openEditor(mode, account) {
+    acctMode = mode;
+    acctTarget = account || null;
+    acctClearAvatar = false;
+    $('#acctEditorCard').classList.remove('hidden');
+    $('#acctEditorTitle').textContent = t(mode === 'new' ? 'New account' : mode === 'password' ? 'Reset password' : 'Edit account');
+
+    const isNew = mode === 'new';
+    const isPw = mode === 'password';
+    $('#fEmail').classList.toggle('hidden', isPw);
+    $('#fName').classList.toggle('hidden', isPw);
+    $('#fRole').classList.toggle('hidden', isPw);
+    $('#fPolicy').classList.toggle('hidden', isPw);
+    $('#fClass').classList.toggle('hidden', isPw);
+    $('#fClassNo').classList.toggle('hidden', isPw);
+    $('#fCard').classList.toggle('hidden', isPw);
+    $('#fPw').classList.toggle('hidden', !isPw);
+    $('#fPw2').classList.toggle('hidden', !isPw);
+    $('#fForce').classList.toggle('hidden', isPw);
+    $('#fAvatarRow').classList.toggle('hidden', !(mode === 'edit'));
+    $('#acctPwLabel').textContent = t(isPw ? 'New password' : 'Initial password');
+    /* 新建時密碼由系統生成，唔需要老師輸入。 */
+
+    $('#acctEmail').value = account ? account.email : '';
+    $('#acctEmail').disabled = !!account;
+    $('#acctName').value = account ? account.name : '';
+    $('#acctName').disabled = !!account && account.builtin;
+    $('#acctRole').value = account ? account.role : 'student';
+    $('#acctRole').disabled = !!account && account.builtin;
+    $('#acctPolicy').value = account ? account.avatarPolicy : 'self';
+    $('#acctClass').value = account && account.className ? account.className : '';
+    $('#acctClassNo').value = account && account.classNo ? account.classNo : '';
+    $('#acctCard').value = account && account.studentUid ? account.studentUid : '';
+    $('#acctForce').checked = !!account && account.mustChangeAvatar;
+    $('#acctPw').value = '';
+    $('#acctPw2').value = '';
+    $('#acctAvatarPreview').innerHTML = account && account.avatar
+      ? `<img src="${esc(account.avatar)}" alt="">`
+      : esc(initials(account ? account.name : ''));
+    refreshPolicyState();
+    if (isNew) $('#acctEmail').focus();
+  }
+
+  function closeEditor() {
+    acctMode = null;
+    acctTarget = null;
+    acctClearAvatar = false;
+    $('#acctEditorCard').classList.add('hidden');
+  }
+
+  $('#acctNew').addEventListener('click', () => openEditor('new', null));
+  $('#acctCancel').addEventListener('click', closeEditor);
+  $('#acctPolicy').addEventListener('change', refreshPolicyState);
+
+  $('#acctClearAvatar').addEventListener('click', () => {
+    acctClearAvatar = true;
+    $('#acctAvatarPreview').innerHTML = esc(initials(acctTarget ? acctTarget.name : ''));
+    toast(t('Avatar will be cleared when you save'));
+  });
+
+  $('#acctSave').addEventListener('click', async () => {
+    const saveBtn = $('#acctSave');
+    saveBtn.disabled = true;
+    try {
+      if (acctMode === 'password') {
+        const next = $('#acctPw').value;
+        if (next.length < 6) throw new Error(t('Password must be at least 6 characters'));
+        if (next !== $('#acctPw2').value) throw new Error(t('Passwords do not match'));
+        await api('/api/account/reset-password', { method: 'POST', body: { email: acctTarget.email, next } });
+        toast(t('Password reset — that account must sign in again'));
+      } else if (acctMode === 'new') {
+        const res = await api('/api/accounts', {
+          method: 'POST',
+          body: {
+            email: $('#acctEmail').value.trim(),
+            name: $('#acctName').value.trim(),
+            role: $('#acctRole').value,
+            password: $('#acctPw').value,
+            avatarPolicy: $('#acctPolicy').value,
+            className: $('#acctClass').value.trim(),
+            classNo: $('#acctClassNo').value.trim(),
+            studentUid: $('#acctCard').value.trim() ? Number($('#acctCard').value.trim()) : null,
+            mustChangeAvatar: $('#acctForce').checked
+          }
+        });
+        toast(t('Account created'));
+        createdAccount = res;
+      } else if (acctMode === 'edit') {
+        const body = {
+          avatarPolicy: $('#acctPolicy').value,
+          className: $('#acctClass').value.trim(),
+          classNo: $('#acctClassNo').value.trim(),
+          studentUid: $('#acctCard').value.trim() ? Number($('#acctCard').value.trim()) : null,
+          mustChangeAvatar: $('#acctForce').checked
+        };
+        /* 內建管理員的名稱／角色由環境變數決定，不能透過表單修改。 */
+        if (!acctTarget.builtin) {
+          body.name = $('#acctName').value.trim();
+          body.role = $('#acctRole').value;
+        }
+        if (acctClearAvatar) body.avatar = null;
+        await api('/api/accounts/' + encodeURIComponent(acctTarget.email), { method: 'PATCH', body });
+        toast(t('Account updated'));
+      }
+      closeEditor();
+      await loadAccounts();
+      if (createdAccount) {
+        const fresh = accounts.find((a) => a.email === createdAccount.account.email) || createdAccount.account;
+        openShare(fresh);
+        toast(t('Account created — click Show password to reveal it'));
+        createdAccount = null;
+      }
+    } catch (err) {
+      createdAccount = null;
+      toast(t(err.message));
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  async function removeAccount(account) {
+    if (!window.confirm(t('Delete this account?') + '\n' + account.email)) return;
+    try {
+      await api('/api/accounts/' + encodeURIComponent(account.email), { method: 'DELETE' });
+      toast(t('Account removed'));
+      await loadAccounts();
+    } catch (err) {
+      toast(t(err.message));
+    }
+  }
+
+  /* ---------- share ---------- */
+  function loginAddress() {
+    return window.location.origin + '/';
+  }
+
+  function renderShareWho() {
+    if (!shareTarget) return;
+    $('#shareWho').innerHTML = `
+      ${avatarMark(shareTarget)}
+      <div>
+        <b>${esc(shareTarget.name)}</b>
+        <span class="sub">${esc(shareTarget.email)} · ${esc(t(ROLE_LABEL[shareTarget.role] || shareTarget.role))}</span>
+      </div>`;
+  }
+
+  function openShare(account) {
+    shareTarget = account;
+    sharePassword = '';
+    $('#shareCard').classList.remove('hidden');
+    $('#shareResult').classList.add('hidden');
+    $('#sharePw').textContent = '—';
+    $('#shareUrl').textContent = loginAddress();
+    renderShareWho();
+    $('#shareCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function showSharePassword(password) {
+    sharePassword = password || '';
+    $('#sharePw').textContent = sharePassword || '—';
+    $('#shareResult').classList.toggle('hidden', !sharePassword);
+  }
+
+  function closeShare() {
+    shareTarget = null;
+    sharePassword = '';
+    $('#shareCard').classList.add('hidden');
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch { /* fall through to the legacy path */ }
+    try {
+      const box = document.createElement('textarea');
+      box.value = text;
+      box.setAttribute('readonly', '');
+      box.style.position = 'fixed';
+      box.style.opacity = '0';
+      document.body.appendChild(box);
+      box.select();
+      const ok = document.execCommand('copy');
+      box.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function inviteText() {
+    return [
+      t('Pearl Cultivation Society · account details'),
+      `${t('Login address')}: ${loginAddress()}`,
+      `${t('Email')}: ${shareTarget.email}`,
+      `${t('Password')}: ${sharePassword}`,
+      t('Sign in, then change your password from the avatar menu.')
+    ].join('\n');
+  }
+
+  $('#shareCopyUrl').addEventListener('click', async () => {
+    const ok = await copyText(loginAddress());
+    toast(t(ok ? 'Copied' : 'Copy failed — select the text manually'));
+  });
+
+  $('#shareRotate').addEventListener('click', async () => {
+    if (!shareTarget) return;
+    const btn = $('#shareRotate');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/accounts/' + encodeURIComponent(shareTarget.email) + '/share', { method: 'POST' });
+      showSharePassword(res.password);
+      toast(t(res.reused ? 'Password shown again — unchanged' : 'Password ready'));
+    } catch (err) {
+      toast(t(err.message));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#shareCopyAll').addEventListener('click', async () => {
+    if (!shareTarget || !sharePassword) return;
+    const ok = await copyText(inviteText());
+    toast(t(ok ? 'Copied' : 'Copy failed — select the text manually'));
+  });
+
+  $('#shareClose').addEventListener('click', closeShare);
+
+  $('#pwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const next = $('#pwNew').value;
+    if (next !== $('#pwNew2').value) return toast(t('Passwords do not match'));
+    try {
+      await api('/api/me/password', { method: 'POST', body: { current: $('#pwCur').value, next } });
+      e.target.reset();
+      toast(t('Password updated'));
+    } catch (err) {
+      toast(t(err.message));
+    }
+  });
+
+  /* ---------- language ---------- */
+  window.addEventListener('localechange', () => {
+    renderWho();
+    renderWater();
+    renderChecklist();
+    renderManual();
+    renderDebug();
+    renderRoster();
+    renderAccounts();
+    if (acctMode) {
+      $('#acctEditorTitle').textContent = t(acctMode === 'new' ? 'New account' : acctMode === 'password' ? 'Reset password' : 'Edit account');
+      $('#acctPwLabel').textContent = t(acctMode === 'password' ? 'New password' : 'Initial password');
+      refreshPolicyState();
+    }
+    if (shareTarget) renderShareWho();
+  });
+
+  /* ---------- live refresh ---------- */
+  setInterval(() => {
+    if (!me) return;
+    loadAll().catch(() => { /* transient */ });
+  }, 15000);
+
+  boot();
+})();
+</script>
+</body>
+</html>

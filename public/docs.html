@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API reference — IoT Open Platform · Pearl Cultivation Society</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#173d36">
+<meta name="description" content="REST API for pushing tank readings to the IoT Open Platform and publishing a public dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="platform-page doc-page">
+
+<header class="pf-header">
+  <div class="pf-header-inner">
+    <a class="brand pf-brand" href="/platform">
+      <div class="pearl" aria-hidden="true"></div>
+      <div>
+        <h1>IoT Open Platform</h1>
+        <small>powered by Pearl Cultivation Society</small>
+      </div>
+    </a>
+    <nav class="pf-nav" aria-label="API documentation sections">
+      <a href="#quickstart" data-i18n="Quick start">Quick start</a>
+      <a href="#ingest" data-i18n="Ingest">Ingest</a>
+      <a href="#layout" data-i18n="Layout">Layout</a>
+      <a href="#public" data-i18n="Public read">Public read</a>
+      <a href="#embed" data-i18n="Embed">Embed</a>
+      <a href="/society" data-i18n="Society sign in">Society sign in</a>
+    </nav>
+    <details class="pf-menu">
+      <summary data-i18n="Menu">Menu</summary>
+      <nav aria-label="API documentation sections">
+        <a href="#overview" data-i18n="Overview">Overview</a>
+        <a href="#quickstart" data-i18n="Quick start">Quick start</a>
+        <a href="#auth" data-i18n="Authentication">Authentication</a>
+        <a href="#ingest" data-i18n="Ingest">Ingest</a>
+        <a href="#layout" data-i18n="Layout">Layout</a>
+        <a href="#public" data-i18n="Public read">Public read</a>
+        <a href="#embed" data-i18n="Embed">Embed</a>
+        <a href="#errors" data-i18n="Errors and limits">Errors and limits</a>
+      </nav>
+    </details>
+    <div class="pf-head-actions">
+      <a class="btn" href="/platform" data-i18n="Open platform">Open platform</a>
+    </div>
+  </div>
+</header>
+
+<main class="doc-main">
+
+  <aside class="doc-toc" aria-label="Contents">
+    <p class="doc-toc-title" data-i18n="On this page">On this page</p>
+    <a href="#overview" data-i18n="Overview">Overview</a>
+    <a href="#quickstart" data-i18n="Quick start">Quick start</a>
+    <a href="#auth" data-i18n="Authentication">Authentication</a>
+    <a href="#ingest" data-i18n="Ingest readings">Ingest readings</a>
+    <a href="#latest" data-i18n="Read back">Read back</a>
+    <a href="#layout" data-i18n="Dashboard layout">Dashboard layout</a>
+    <a href="#public" data-i18n="Public read">Public read</a>
+    <a href="#embed" data-i18n="Embed">Embed</a>
+    <a href="#errors" data-i18n="Errors and limits">Errors and limits</a>
+    <a href="#changelog" data-i18n="Changelog">Changelog</a>
+  </aside>
+
+  <article class="doc-article">
+
+    <section id="overview" class="doc-sec">
+      <p class="pf-eyebrow" data-i18n="API reference">API reference</p>
+      <h1 class="doc-h1">Push readings.<br><em>Publish a dashboard.</em></h1>
+      <p class="pf-lede">This API accepts water-quality readings from another society, stores the last 720 samples, and renders a public dashboard you can embed anywhere. There is nothing to install: one small JSON request per reading.</p>
+
+      <div class="doc-facts">
+        <div><span data-i18n="Base URL">Base URL</span><code>https://&lt;this-host&gt;</code></div>
+        <div><span data-i18n="Version">Version</span><code>v1</code></div>
+        <div><span data-i18n="Format">Format</span><code>application/json</code></div>
+        <div><span data-i18n="Timezone">Timezone</span><code>UTC (ISO 8601)</code></div>
+      </div>
+
+      <div class="doc-card">
+        <h3 data-i18n="What you can do">What you can do</h3>
+        <ul class="doc-list">
+          <li><b data-i18n="Write (API key)">Write (API key)</b> — push readings, read your own latest point, and publish your dashboard layout.</li>
+          <li><b data-i18n="Read (public)">Read (public)</b> — list societies, open any society's dashboard data, and embed its card.</li>
+          <li><b data-i18n="Apply (public)">Apply (public)</b> — request access and check the status of an application.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="quickstart" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Quick start">Quick start</h2>
+      <p>Five steps from application to a live dashboard.</p>
+
+      <ol class="doc-steps">
+        <li>
+          <b>Apply</b>
+          <p>From <a href="/platform#apply">/platform#apply</a>, submit the society name, a contact and what you monitor. The response carries an application code such as <code>APP-7K3M9Q</code>.</p>
+        </li>
+        <li>
+          <b>Wait for approval</b>
+          <p>A teacher reviews the application in the operations console. Check progress with the status endpoint or the <a href="/platform#status">status form</a>.</p>
+        </li>
+        <li>
+          <b>Receive your key and slug</b>
+          <p>Approval issues a one-time key (<code>pk_</code> + 32 hex characters) and a slug such as <code>harbour-pearl-society</code>. Store the key in an environment variable; it is not shown again.</p>
+        </li>
+        <li>
+          <b>Send a reading</b>
+          <div class="doc-code">
+            <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+            <pre><code>curl -X POST https://&lt;this-host&gt;/api/open/v1/ingest \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: pk_your_key_here" \
+  -d '{"temperature": 26.4, "ph": 7.2, "tds": 415, "level": 82}'</code></pre>
+          </div>
+        </li>
+        <li>
+          <b>Open the dashboard</b>
+          <p><code>/platform?org=&lt;slug&gt;</code> shows the live dashboard, <code>/embed?org=&lt;slug&gt;</code> is the embeddable card. Arrange the widgets once in the dashboard editor, save with your key, and both views follow.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="auth" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Authentication">Authentication</h2>
+      <p>Write endpoints use a per-society API key. Send it in the <code>X-API-Key</code> header; <code>?key=</code> is also accepted for devices that cannot set headers.</p>
+
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>X-API-Key: pk_3f9c1d20b7a84f5e9c6d8a1b2e4f70c5</code></pre>
+      </div>
+
+      <ul class="doc-list">
+        <li>Keys are stored hashed — the platform keeps only a SHA-256 digest and a short hint.</li>
+        <li>A teacher can rotate a key at any time; the previous key stops working immediately.</li>
+        <li>Suspending a society blocks ingestion but leaves the public dashboard online.</li>
+        <li>The key identifies the society, so you never send a slug with a write request.</li>
+      </ul>
+    </section>
+
+    <section id="ingest" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Ingest readings">Ingest readings</h2>
+      <div class="doc-endpoint">
+        <span class="doc-method post">POST</span>
+        <code class="doc-path">/api/open/v1/ingest</code>
+      </div>
+      <p>Send one sample per request. At least one reading is required; missing fields are left out of the stored point.</p>
+
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>Field</th><th>Type</th><th>Range</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>temperature</code></td><td>number</td><td>−10 … 80</td><td>Water temperature in °C</td></tr>
+            <tr><td><code>ph</code></td><td>number</td><td>0 … 14</td><td>pH value</td></tr>
+            <tr><td><code>tds</code></td><td>number</td><td>0 … 20000</td><td>Total dissolved solids in ppm</td></tr>
+            <tr><td><code>level</code></td><td>number</td><td>0 … 100</td><td>Water level in percent</td></tr>
+            <tr><td><code>recordedAt</code></td><td>string</td><td>±7 days</td><td>Optional ISO 8601 timestamp; estimated from the device clock when omitted or too far off</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="doc-h3" data-i18n="Example">Example</h3>
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>POST /api/open/v1/ingest
+Content-Type: application/json
+X-API-Key: pk_your_key_here
+
+{
+  "temperature": 26.4,
+  "ph": 7.2,
+  "tds": 415,
+  "level": 82,
+  "recordedAt": "2026-12-31T08:15:00Z"
+}</code></pre>
+      </div>
+
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>201 Created
+{
+  "ok": true,
+  "receivedAt": "2026-12-31T08:15:00.000Z",
+  "readings": 4,
+  "stored": 128
+}</code></pre>
+      </div>
+
+      <h3 class="doc-h3" data-i18n="ESP32 / Arduino">ESP32 / Arduino</h3>
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>#include &lt;HTTPClient.h&gt;
+
+void pushReadings(float t, float ph, int tds, int level) {
+  HTTPClient http;
+  http.begin("https://your-host/api/open/v1/ingest");
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-API-Key", "pk_your_key_here");
+  String body = String("{\"temperature\":") + t +
+                ",\"ph\":" + ph +
+                ",\"tds\":" + tds +
+                ",\"level\":" + level + "}";
+  int code = http.POST(body);
+  Serial.printf("ingest %d\n", code);
+  http.end();
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="latest" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Read back">Read back your own data</h2>
+      <div class="doc-endpoint">
+        <span class="doc-method get">GET</span>
+        <code class="doc-path">/api/open/v1/latest</code>
+      </div>
+      <p>Returns the most recent point for the society that owns the key, plus how many samples are stored. Useful for a device to confirm its readings arrived.</p>
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>200 OK
+{
+  "ok": true,
+  "org": "Harbour Pearl Society",
+  "latest": {
+    "at": "2026-12-31T08:15:00.000Z",
+    "temperature": 26.4, "ph": 7.2, "tds": 415, "level": 82
+  },
+  "updatedAt": "2026-12-31T08:15:00.000Z",
+  "samples": 128
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="layout" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Dashboard layout">Dashboard layout</h2>
+      <p>The dashboard is a grid of widgets you arrange yourself. Save the layout with your API key and the public dashboard plus <code>/embed?org=&lt;slug&gt;</code> both render it.</p>
+
+      <div class="doc-endpoints">
+        <div class="doc-endpoint"><span class="doc-method get">GET</span><code class="doc-path">/api/open/v1/layout</code></div>
+        <div class="doc-endpoint"><span class="doc-method put">PUT</span><code class="doc-path">/api/open/v1/layout</code></div>
+        <div class="doc-endpoint"><span class="doc-method delete">DELETE</span><code class="doc-path">/api/open/v1/layout</code></div>
+      </div>
+
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>string</td><td>Optional card title, up to 60 characters. Falls back to the society name.</td></tr>
+            <tr><td><code>theme</code></td><td><code>light</code> | <code>dark</code></td><td>Used by the embed card.</td></tr>
+            <tr><td><code>density</code></td><td><code>cozy</code> | <code>compact</code></td><td>Padding of the embed card.</td></tr>
+            <tr><td><code>widgets</code></td><td>array</td><td>1–24 widgets; each needs a <code>type</code> and <code>span</code>.</td></tr>
+            <tr><td><code>widgets[].span</code></td><td>3 | 4 | 6 | 12</td><td>Quarter, third, half or full width of a 12-column grid.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="doc-h3" data-i18n="Widget types">Widget types</h3>
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>Type</th><th>Fields</th><th>Shows</th></tr></thead>
+          <tbody>
+            <tr><td><code>metric</code></td><td><code>metric</code></td><td>Latest value with the change since the previous sample</td></tr>
+            <tr><td><code>gauge</code></td><td><code>metric</code></td><td>Half-circle gauge scaled to the metric's normal range</td></tr>
+            <tr><td><code>chart</code></td><td><code>metric</code></td><td>Trend line of the last 24 samples</td></tr>
+            <tr><td><code>table</code></td><td><code>rows</code> (1–12)</td><td>Recent readings, newest first</td></tr>
+            <tr><td><code>status</code></td><td>—</td><td>Live or stale, last update, sample count</td></tr>
+            <tr><td><code>image</code></td><td><code>src</code>, <code>caption</code></td><td>Photo of the tank or society logo</td></tr>
+            <tr><td><code>text</code></td><td><code>text</code> (≤140)</td><td>A short note next to the readings</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="doc-note"><code>metric</code> is one of <code>temperature</code>, <code>ph</code>, <code>tds</code>, <code>level</code>. Unknown types fall back to a number card, and invalid widgets are dropped on save.</p>
+
+      <h3 class="doc-h3" data-i18n="Example layout">Example layout</h3>
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>PUT /api/open/v1/layout
+Content-Type: application/json
+X-API-Key: pk_your_key_here
+
+{
+  "title": "Harbour Pearl Society",
+  "theme": "light",
+  "density": "cozy",
+  "widgets": [
+    { "type": "status", "span": 3 },
+    { "type": "metric", "metric": "temperature", "span": 3 },
+    { "type": "metric", "metric": "ph", "span": 3 },
+    { "type": "metric", "metric": "level", "span": 3 },
+    { "type": "chart", "metric": "temperature", "span": 8 },
+    { "type": "image", "src": "https://example.org/tank.jpg", "caption": "Tank A", "span": 4 },
+    { "type": "table", "rows": 6, "span": 12 }
+  ]
+}</code></pre>
+      </div>
+
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>200 OK
+{
+  "ok": true,
+  "slug": "harbour-pearl-society",
+  "layout": {
+    "title": "Harbour Pearl Society",
+    "theme": "light",
+    "density": "cozy",
+    "widgets": [ /* stored widgets */ ],
+    "updatedAt": "2026-12-31T08:20:00.000Z"
+  }
+}</code></pre>
+      </div>
+      <p class="doc-note"><code>DELETE</code> removes the saved layout and the dashboard falls back to the default arrangement.</p>
+    </section>
+
+    <section id="public" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Public read">Public read endpoints</h2>
+      <p>No key required. These power the portal, the directory and the embed card.</p>
+
+      <div class="doc-endpoints">
+        <div class="doc-endpoint"><span class="doc-method get">GET</span><code class="doc-path">/api/open/directory</code></div>
+        <div class="doc-endpoint"><span class="doc-method get">GET</span><code class="doc-path">/api/open/orgs/:slug</code></div>
+        <div class="doc-endpoint"><span class="doc-method get">GET</span><code class="doc-path">/api/open/status?code=&amp;email=</code></div>
+        <div class="doc-endpoint"><span class="doc-method post">POST</span><code class="doc-path">/api/open/apply</code></div>
+      </div>
+
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>Endpoint</th><th>Returns</th></tr></thead>
+          <tbody>
+            <tr><td><code>/api/open/directory</code></td><td>Approved societies with their latest reading and update time</td></tr>
+            <tr><td><code>/api/open/orgs/:slug</code></td><td>Organisation, latest point, the most recent 180 samples, and the saved <code>layout</code></td></tr>
+            <tr><td><code>/api/open/status</code></td><td>One application: status, dates, and the slug once approved</td></tr>
+            <tr><td><code>/api/open/apply</code></td><td>An application code to track the request</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>GET /api/open/orgs/harbour-pearl-society
+
+{
+  "ok": true,
+  "org": { "name": "Harbour Pearl Society", "slug": "harbour-pearl-society", "website": "" },
+  "latest": { "at": "…", "temperature": 26.4, "ph": 7.2, "tds": 415, "level": 82 },
+  "series": [ /* up to 180 points */ ],
+  "updatedAt": "2026-12-31T08:15:00.000Z",
+  "lastIngestAt": "2026-12-31T08:15:01.000Z",
+  "layout": { /* saved dashboard layout or null */ }
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="embed" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Embed">Embed a dashboard</h2>
+      <p>Two flavours of the same card:</p>
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>URL</th><th>Uses</th></tr></thead>
+          <tbody>
+            <tr><td><code>/embed?org=&lt;slug&gt;</code></td><td>The society's saved layout (this is what you normally share)</td></tr>
+            <tr><td><code>/embed?cfg=&lt;base64url&gt;</code></td><td>A one-off arrangement built in the editor — useful for a page that needs different widgets</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-code">
+        <button class="doc-copy" type="button" aria-label="Copy">Copy</button>
+        <pre><code>&lt;iframe
+  src="https://&lt;this-host&gt;/embed?org=harbour-pearl-society"
+  height="360"
+  style="border:0;border-radius:16px;width:100%;max-width:720px"
+  title="Harbour Pearl Society dashboard"&gt;&lt;/iframe&gt;</code></pre>
+      </div>
+      <p class="doc-note">The card refreshes itself every 60 seconds and switches to a stale badge when no reading has arrived for 24 hours.</p>
+    </section>
+
+    <section id="errors" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Errors and limits">Errors and limits</h2>
+      <p>Errors are JSON: <code>{ "ok": false, "error": "…" }</code>.</p>
+
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>Status</th><th>When</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td>Invalid JSON, no readings supplied, a value outside its range, or an invalid layout</td></tr>
+            <tr><td>401</td><td>Missing, suspended or rotated API key</td></tr>
+            <tr><td>404</td><td>Unknown dashboard slug or application code</td></tr>
+            <tr><td>413</td><td>Request body larger than 2 MB</td></tr>
+            <tr><td>429</td><td>Rate limit exceeded — honour the <code>Retry-After</code> header</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap doc-table">
+        <table>
+          <thead><tr><th>Limit</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Ingest requests</td><td>120 per minute, per society</td></tr>
+            <tr><td>Layout changes</td><td>30 per minute, per society</td></tr>
+            <tr><td>Applications</td><td>5 per hour, per IP address</td></tr>
+            <tr><td>Samples kept</td><td>720 per society; the dashboard reads the latest 180</td></tr>
+            <tr><td>Timestamps</td><td>Accepted within ±7 days of the server clock</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="changelog" class="doc-sec">
+      <h2 class="doc-h2" data-i18n="Changelog">Changelog</h2>
+      <ul class="doc-list doc-log">
+        <li><b>2026-12-31</b> — Dashboard editor: readable and writable layout API, saved layouts feed the portal and the embed.</li>
+        <li><b>2026-12-30</b> — Embed card rebuilt on a 12-column widget grid (number, gauge, chart, table, status, image, text).</li>
+        <li><b>2026-12-29</b> — Public directory, society pages and per-society status lookup.</li>
+        <li><b>2026-12-28</b> — v1 ingest and latest endpoints, application approvals with one-time keys.</li>
+      </ul>
+    </section>
+
+  </article>
+</main>
+
+<footer class="pf-foot">
+  <span>© 2026 Pearl Cultivation Society · IoT Open Platform</span>
+  <nav aria-label="Related">
+    <a href="/platform" data-i18n="Open platform">Open platform</a>
+    <a href="/platform#apply" data-i18n="Apply for access">Apply for access</a>
+    <a href="/society" data-i18n="Society sign in">Society sign in</a>
+    <a href="/ops" data-i18n="Operations console">Operations console</a>
+  </nav>
+</footer>
+
+<script src="i18n.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

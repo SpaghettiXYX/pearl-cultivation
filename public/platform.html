@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Open Platform — Pearl Cultivation Society</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#173d36">
+<meta property="og:title" content="IoT Open Platform — Pearl Cultivation Society">
+<meta property="og:description" content="Push your society's tank readings and get a live public dashboard, without running your own server.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="Connect another society's water-quality readings and get a live dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="platform-page">
+
+<header class="pf-header">
+  <div class="pf-header-inner">
+    <div class="brand pf-brand">
+      <div class="pearl" aria-hidden="true"></div>
+      <div>
+        <h1>IoT Open Platform</h1>
+        <small>powered by Pearl Cultivation Society</small>
+      </div>
+    </div>
+    <nav class="pf-nav" aria-label="Open platform sections">
+      <a href="#how" data-i18n="How it works">How it works</a>
+      <a href="#dashboard" data-i18n="Dashboards">Dashboards</a>
+      <a href="#apply" data-i18n="Get access">Get access</a>
+      <a href="#status" data-i18n="Application status">Application status</a>
+      <a href="/docs" data-i18n="API docs">API docs</a>
+      <a href="/society" data-i18n="Society sign in">Society sign in</a>
+    </nav>
+    <details class="pf-menu">
+      <summary data-i18n="Menu">Menu</summary>
+      <nav aria-label="Open platform sections">
+        <a href="#how" data-i18n="How it works">How it works</a>
+        <a href="#dashboard" data-i18n="Dashboards">Dashboards</a>
+        <a href="#directory" data-i18n="Societies on the platform">Societies on the platform</a>
+        <a href="#apply" data-i18n="Get access">Get access</a>
+        <a href="#status" data-i18n="Application status">Application status</a>
+        <a href="/docs" data-i18n="API docs">API docs</a>
+        <a href="/society" data-i18n="Society sign in">Society sign in</a>
+        <a href="#faq" data-i18n="FAQ">FAQ</a>
+      </nav>
+    </details>
+    <div class="pf-head-actions">
+      <button class="chip lang-toggle" id="langToggle" type="button">繁體中文</button>
+      <a class="btn primary" href="#apply" data-i18n="Apply">Apply</a>
+    </div>
+  </div>
+</header>
+
+<main class="pf-main">
+
+  <section class="pf-hero">
+    <p class="pf-eyebrow" data-i18n="Open Platform">Open Platform</p>
+    <h1>Bring your tank data.<br><em>Get a live dashboard.</em></h1>
+    <p class="pf-lede" data-i18n="Other societies push water-quality readings here; we store them and render a dashboard you can share. No server of your own.">Other societies push water-quality readings here; we store them and render a dashboard you can share. No server of your own.</p>
+    <div class="pf-cta">
+      <a class="btn primary lg" href="#apply" data-i18n="Apply for access">Apply for access</a>
+      <a class="btn lg" href="#dashboard" data-i18n="Open a dashboard">Open a dashboard</a>
+    </div>
+
+    <div class="pf-features">
+      <article class="pf-feature">
+        <span class="pf-num">01</span>
+        <h3 data-i18n="Push readings">Push readings</h3>
+        <p data-i18n="Temperature, pH, TDS and water level, in one small JSON request.">Temperature, pH, TDS and water level, in one small JSON request.</p>
+      </article>
+      <article class="pf-feature">
+        <span class="pf-num">02</span>
+        <h3 data-i18n="Stored history">Stored history</h3>
+        <p data-i18n="We keep the latest 720 samples per society so trends survive a restart.">We keep the latest 720 samples per society so trends survive a restart.</p>
+      </article>
+      <article class="pf-feature">
+        <span class="pf-num">03</span>
+        <h3 data-i18n="Live dashboard">Live dashboard</h3>
+        <p data-i18n="A public page with metric cards, sparklines and recent readings.">A public page with metric cards, sparklines and recent readings.</p>
+      </article>
+      <article class="pf-feature">
+        <span class="pf-num">04</span>
+        <h3 data-i18n="Key control">Key control</h3>
+        <p data-i18n="Rotate or suspend a key at any time from the operations console.">Rotate or suspend a key at any time from the operations console.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="pf-section" id="how">
+    <div class="pf-sec-head">
+      <p class="pf-eyebrow" data-i18n="Process">Process</p>
+      <h2 data-i18n="How it works">How it works</h2>
+      <p data-i18n="Three steps, reviewed by a teacher before any key is issued.">Three steps, reviewed by a teacher before any key is issued.</p>
+    </div>
+    <ol class="pf-steps">
+      <li>
+        <span class="pf-step-no">1</span>
+        <div>
+          <h3 data-i18n="Apply">Apply</h3>
+          <p data-i18n="Tell us your society, a contact and what you want to monitor.">Tell us your society, a contact and what you want to monitor.</p>
+        </div>
+      </li>
+      <li>
+        <span class="pf-step-no">2</span>
+        <div>
+          <h3 data-i18n="Receive an API key">Receive an API key</h3>
+          <p data-i18n="Once approved, a teacher issues a key that is shown only once.">Once approved, a teacher issues a key that is shown only once.</p>
+        </div>
+      </li>
+      <li>
+        <span class="pf-step-no">3</span>
+        <div>
+          <h3 data-i18n="Send data">Send data</h3>
+          <p data-i18n="Post readings from your device or script; the dashboard updates immediately.">Post readings from your device or script; the dashboard updates immediately.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="pf-section" id="dashboard">
+    <div class="pf-sec-head">
+      <p class="pf-eyebrow" data-i18n="Dashboards">Dashboards</p>
+      <h2 data-i18n="Society dashboards">Society dashboards</h2>
+      <p data-i18n="Open a society's public dashboard by its slug.">Open a society's public dashboard by its slug.</p>
+    </div>
+
+    <form class="pf-inline" id="dashForm">
+      <label class="field">
+        <span data-i18n="Dashboard slug">Dashboard slug</span>
+        <input type="text" id="pfSlug" placeholder="pearl-society" maxlength="60" autocomplete="off">
+      </label>
+      <button class="btn primary" type="submit" data-i18n="Open">Open</button>
+    </form>
+
+    <p class="pf-note" id="dashEmpty" data-i18n="Enter the slug you received with your API key.">Enter the slug you received with your API key.</p>
+    <div id="dashResult" class="hidden"></div>
+  </section>
+
+  <section class="pf-section" id="directory">
+    <div class="pf-sec-head">
+      <p class="pf-eyebrow" data-i18n="Public dashboards">Public dashboards</p>
+      <h2 data-i18n="Societies on the platform">Societies on the platform</h2>
+      <p data-i18n="Every approved society has a public dashboard. Open one to see its latest readings.">Every approved society has a public dashboard. Open one to see its latest readings.</p>
+    </div>
+    <div class="pf-dir" id="pfDir">
+      <p class="pf-note" data-i18n="Loading dashboards…">Loading dashboards…</p>
+    </div>
+  </section>
+
+  <section class="pf-section pf-split" id="apply">
+    <div class="pf-split-copy">
+      <p class="pf-eyebrow" data-i18n="Get access">Get access</p>
+      <h2 data-i18n="Apply for a key">Apply for a key</h2>
+      <p data-i18n="Applications are reviewed by the platform team. You will receive an application code to check the status later.">Applications are reviewed by the platform team. You will receive an application code to check the status later.</p>
+      <ul class="pf-list">
+        <li data-i18n="One key per society; rotate it whenever you need.">One key per society; rotate it whenever you need.</li>
+        <li data-i18n="Readings are validated before they are stored.">Readings are validated before they are stored.</li>
+        <li data-i18n="Dashboards are public by default.">Dashboards are public by default.</li>
+      </ul>
+      <p class="pf-note" data-i18n="We only use your contact details to review this application. Dashboards show readings, never personal data.">We only use your contact details to review this application. Dashboards show readings, never personal data.</p>
+    </div>
+
+    <form class="card pf-form" id="applyForm" novalidate>
+      <label class="field">
+        <span data-i18n="Society name">Society name</span>
+        <input type="text" id="pfOrg" maxlength="80" required autocomplete="organization" placeholder="e.g. Harbour Pearl Society">
+      </label>
+      <label class="field">
+        <span data-i18n="Contact name">Contact name</span>
+        <input type="text" id="pfContact" maxlength="60" required autocomplete="name">
+      </label>
+      <label class="field">
+        <span data-i18n="Email">Email</span>
+        <input type="email" id="pfEmail" maxlength="120" required autocomplete="email" placeholder="you@school.edu">
+      </label>
+      <label class="field">
+        <span data-i18n="Website (optional)">Website (optional)</span>
+        <input type="url" id="pfWebsite" maxlength="200" autocomplete="url" placeholder="https://">
+      </label>
+      <label class="field">
+        <span data-i18n="What will you monitor?">What will you monitor?</span>
+        <textarea id="pfPurpose" rows="4" maxlength="500" required data-i18n-placeholder="Tell us about your tank and how you plan to use the dashboard." placeholder="Tell us about your tank and how you plan to use the dashboard."></textarea>
+      </label>
+      <p class="login-error hidden" id="applyError">—</p>
+      <button class="btn primary lg" type="submit" id="pfSubmit" data-i18n="Submit application">Submit application</button>
+      <div class="pf-result hidden" id="applyResult"></div>
+    </form>
+  </section>
+
+  <section class="pf-section" id="status">
+    <div class="pf-sec-head">
+      <p class="pf-eyebrow" data-i18n="Application status">Application status</p>
+      <h2 data-i18n="Check your application">Check your application</h2>
+      <p data-i18n="Use the code shown after you applied, plus the same email address.">Use the code shown after you applied, plus the same email address.</p>
+    </div>
+    <form class="pf-inline" id="statusForm">
+      <label class="field">
+        <span data-i18n="Application code">Application code</span>
+        <input type="text" id="pfCode" maxlength="12" placeholder="APP-XXXXXX" autocomplete="off">
+      </label>
+      <label class="field">
+        <span data-i18n="Email">Email</span>
+        <input type="email" id="pfStatusEmail" maxlength="120" autocomplete="email">
+      </label>
+      <button class="btn" type="submit" data-i18n="Check status">Check status</button>
+    </form>
+    <div id="statusResult" class="pf-status hidden"></div>
+  </section>
+
+  <section class="pf-section" id="faq">
+    <div class="pf-sec-head">
+      <p class="pf-eyebrow" data-i18n="FAQ">FAQ</p>
+      <h2 data-i18n="Questions before you start">Questions before you start</h2>
+      <p data-i18n="Everything below applies to every connected society.">Everything below applies to every connected society.</p>
+    </div>
+    <div class="pf-faq">
+      <details>
+        <summary data-i18n="What can we send?">What can we send?</summary>
+        <p data-i18n="Temperature (°C), pH, TDS (ppm) and water level (%). At least one value per request; you can add your own timestamp.">Temperature (°C), pH, TDS (ppm) and water level (%). At least one value per request; you can add your own timestamp.</p>
+      </details>
+      <details>
+        <summary data-i18n="How often can we push?">How often can we push?</summary>
+        <p data-i18n="Up to 120 requests per minute. We keep the latest 720 samples per society, and the dashboard shows the most recent 180.">Up to 120 requests per minute. We keep the latest 720 samples per society, and the dashboard shows the most recent 180.</p>
+      </details>
+      <details>
+        <summary data-i18n="Who can see our dashboard?">Who can see our dashboard?</summary>
+        <p data-i18n="Anyone with the dashboard link. Ask a teacher to suspend access if you need to take it offline.">Anyone with the dashboard link. Ask a teacher to suspend access if you need to take it offline.</p>
+      </details>
+      <details>
+        <summary data-i18n="What if our key leaks?">What if our key leaks?</summary>
+        <p data-i18n="Ask for a key rotation in the operations console. The old key stops working immediately.">Ask for a key rotation in the operations console. The old key stops working immediately.</p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pf-foot">
+  <span>© 2026 Pearl Cultivation Society · IoT Open Platform</span>
+  <nav aria-label="Related">
+    <a href="/docs" data-i18n="API docs">API docs</a>
+    <a href="/society" data-i18n="Society sign in">Society sign in</a>
+    <a href="/" data-i18n="Control console">Control console</a>
+    <a href="/ops" data-i18n="Operations console">Operations console</a>
+  </nav>
+</footer>
+
+<div class="modal hidden" id="embedModal" role="dialog" aria-modal="true" aria-labelledby="ebTitle">
+  <div class="modal-card ed-modal-card">
+    <header class="ed-head">
+      <div>
+        <h2 id="ebTitle" data-i18n="Dashboard editor">Dashboard editor</h2>
+        <p class="pf-note" data-i18n="Drag a widget to move it, drag its corner to resize, then publish.">Drag a widget to move it, drag its corner to resize, then publish.</p>
+      </div>
+      <div class="ed-head-tools">
+        <span class="eb-badge hidden" id="edDirty" data-i18n="Unsaved">Unsaved</span>
+        <button class="btn tiny" id="edUndo" type="button" data-i18n="Undo">Undo</button>
+        <button class="eb-x" id="ebClose" type="button" aria-label="Close">×</button>
+      </div>
+    </header>
+    <div class="ed-body">
+      <aside class="ed-side">
+        <div class="ed-group">
+          <span class="eb-label" data-i18n="Card">Card</span>
+          <label class="field">
+            <span data-i18n="Title">Title</span>
+            <input id="ebCardTitle" maxlength="60" placeholder="Harbour Pearl Society">
+          </label>
+          <div class="eb-row">
+            <label class="field">
+              <span data-i18n="Theme">Theme</span>
+              <select id="ebTheme"><option value="light" data-i18n="Light">Light</option><option value="dark" data-i18n="Dark">Dark</option></select>
+            </label>
+            <label class="field">
+              <span data-i18n="Density">Density</span>
+              <select id="ebDensity"><option value="cozy" data-i18n="Cozy">Cozy</option><option value="compact" data-i18n="Compact">Compact</option></select>
+            </label>
+            <label class="field">
+              <span data-i18n="Height">Height</span>
+              <select id="ebHeight"><option value="260">260 px</option><option value="360" selected>360 px</option><option value="480">480 px</option><option value="640">640 px</option></select>
+            </label>
+          </div>
+        </div>
+        <div class="ed-group">
+          <span class="eb-label" data-i18n="Add a widget">Add a widget</span>
+          <div class="ed-palette" id="edPalette">
+            <button type="button" data-add="metric" data-i18n="Number">Number</button>
+            <button type="button" data-add="gauge" data-i18n="Gauge">Gauge</button>
+            <button type="button" data-add="chart" data-i18n="Chart">Chart</button>
+            <button type="button" data-add="table" data-i18n="Table">Table</button>
+            <button type="button" data-add="status" data-i18n="Status">Status</button>
+            <button type="button" data-add="image" data-i18n="Image">Image</button>
+            <button type="button" data-add="text" data-i18n="Text">Text</button>
+          </div>
+        </div>
+        <div class="ed-group" id="edInspector"></div>
+        <div class="ed-group eb-save">
+          <div class="eb-save-head">
+            <span class="eb-label" data-i18n="Publish">Publish</span>
+            <span class="eb-badge hidden" id="ebSaved" data-i18n="Saved">Saved</span>
+          </div>
+          <label class="field">
+            <span data-i18n="API key">API key</span>
+            <input id="ebKey" type="password" maxlength="64" autocomplete="off" spellcheck="false" placeholder="pk_…">
+          </label>
+          <div class="eb-actions">
+            <button class="btn primary" id="ebSave" type="button" data-i18n="Save to dashboard">Save to dashboard</button>
+            <button class="btn" id="ebReset" type="button" data-i18n="Reset layout">Reset layout</button>
+          </div>
+          <p class="pf-note" id="ebSaveMsg" data-i18n="The API key you received with your dashboard slug is needed to save. It stays in this browser tab only.">The API key you received with your dashboard slug is needed to save. It stays in this browser tab only.</p>
+        </div>
+      </aside>
+      <div class="ed-main">
+        <div class="ed-canvas-wrap" id="edCanvasWrap">
+          <div class="embed-grid ed-canvas" id="edCanvas"></div>
+        </div>
+        <p class="pf-note" data-i18n="Every widget can be a quarter, third, half or full width. Click one to change its settings.">Every widget can be a quarter, third, half or full width. Click one to change its settings.</p>
+        <details class="ed-embed">
+          <summary data-i18n="Embed code">Embed code</summary>
+          <pre class="eb-code"><code id="ebCode"></code></pre>
+          <div class="eb-actions">
+            <button class="btn" id="ebCopy" type="button" data-i18n="Copy embed code">Copy embed code</button>
+            <a class="btn" id="ebOpen" target="_blank" rel="noopener" data-i18n="Open preview">Open preview</a>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="widgets.js"></script>
+<script src="platform.js"></script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Society Dashboard — Pearl Cultivation Society</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#173d36">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="platform-page soc-page">
+
+<header class="pf-header">
+  <div class="pf-header-inner">
+    <a class="brand pf-brand" href="/platform">
+      <div class="pearl" aria-hidden="true"></div>
+      <div>
+        <h1 data-i18n="Society Dashboard">Society Dashboard</h1>
+        <small>powered by Pearl Cultivation Society</small>
+      </div>
+    </a>
+    <div class="pf-head-actions soc-head-actions">
+      <button class="chip lang-toggle" id="langToggle" type="button">繁體中文</button>
+      <button class="btn sm hidden" id="socHeadOut" type="button" data-i18n="Sign out">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="pf-main" id="view">
+
+  <!-- ---------- sign in ---------- -->
+  <section class="soc-login" id="socLogin">
+    <article class="card soc-card">
+      <p class="pf-eyebrow" data-i18n="Society access">Society access</p>
+      <h2 data-i18n="Sign in to your society dashboard">Sign in to your society dashboard</h2>
+      <p class="pf-note" data-i18n="Managers use the account name issued when the application was approved. Students use their email address.">Managers use the account name issued when the application was approved. Students use their email address.</p>
+
+      <div class="soc-tabs" role="tablist" aria-label="Account type">
+        <button type="button" class="active" data-mode="manager" role="tab" aria-selected="true" data-i18n="Society manager">Society manager</button>
+        <button type="button" data-mode="student" role="tab" aria-selected="false" data-i18n="Student">Student</button>
+      </div>
+
+      <form id="socLoginForm" novalidate>
+        <label class="soc-field">
+          <span id="socLoginLabel" data-i18n="Account name">Account name</span>
+          <input id="socLoginUser" type="text" autocomplete="username" data-i18n-placeholder="Your account name" placeholder="Your account name" required>
+        </label>
+        <label class="soc-field">
+          <span data-i18n="Password">Password</span>
+          <input id="socLoginPass" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="soc-msg hidden" id="socLoginMsg"></p>
+        <button class="btn primary soc-submit" id="socLoginBtn" type="submit" data-i18n="Sign in">Sign in</button>
+      </form>
+
+      <p class="pf-note soc-foot-note">
+        <a href="/platform" data-i18n="Open the public IoT platform">Open the public IoT platform</a>
+      </p>
+    </article>
+  </section>
+
+  <!-- ---------- signed in ---------- -->
+  <section class="hidden" id="socApp">
+    <div class="soc-top">
+      <div>
+        <p class="pf-eyebrow" data-i18n="Your society">Your society</p>
+        <h2 id="socOrgName">—</h2>
+        <p class="pf-note"><span class="pill ok" id="socRolePill">—</span> <span id="socWho">—</span></p>
+      </div>
+      <div class="soc-top-actions">
+        <a class="btn sm" id="socPublicLink" href="/platform" target="_blank" rel="noopener" data-i18n="Public page">Public page</a>
+        <button class="btn sm" id="socPasswordBtn" type="button" data-i18n="Change password">Change password</button>
+        <button class="btn sm danger" id="socLogoutBtn" type="button" data-i18n="Sign out">Sign out</button>
+      </div>
+    </div>
+
+    <article class="card pf-dash soc-dash" id="socDash">
+      <p class="pf-note" data-i18n="Loading…">Loading…</p>
+    </article>
+
+    <article class="card soc-students hidden" id="socStudentsCard">
+      <div class="card-head">
+        <h2 data-i18n="Students">Students</h2>
+        <span class="sub" id="socStudentCount"></span>
+      </div>
+      <p class="pf-note" data-i18n="Add a student with an email address and a temporary password. They must choose a new password at first sign-in. Passwords can be reset but never viewed.">Add a student with an email address and a temporary password. They must choose a new password at first sign-in. Passwords can be reset but never viewed.</p>
+
+      <form id="socAddForm" class="soc-add-form">
+        <label class="soc-field">
+          <span data-i18n="Student name">Student name</span>
+          <input id="socAddName" type="text" maxlength="60" required>
+        </label>
+        <label class="soc-field">
+          <span data-i18n="Email">Email</span>
+          <input id="socAddEmail" type="email" maxlength="120" required>
+        </label>
+        <label class="soc-field">
+          <span data-i18n="Temporary password">Temporary password</span>
+          <input id="socAddPass" type="text" autocomplete="off" data-i18n-placeholder="Leave blank to generate" placeholder="Leave blank to generate">
+        </label>
+        <button class="btn primary" id="socAddBtn" type="submit" data-i18n="Add student">Add student</button>
+      </form>
+
+      <p class="soc-msg hidden" id="socAddMsg"></p>
+
+      <div class="soc-table-wrap">
+        <table class="soc-table">
+          <thead>
+            <tr>
+              <th data-i18n="Name">Name</th>
+              <th data-i18n="Email">Email</th>
+              <th data-i18n="Last sign-in">Last sign-in</th>
+              <th data-i18n="Status">Status</th>
+              <th style="text-align:right" data-i18n="Actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="socStudentsBody">
+            <tr><td colspan="5" class="empty" data-i18n="No students yet">No students yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</main>
+
+<!-- ---------- password dialog ---------- -->
+<div class="soc-modal hidden" id="socPwModal" role="dialog" aria-modal="true" aria-labelledby="socPwTitle">
+  <div class="soc-modal-card">
+    <h3 id="socPwTitle" data-i18n="Change password">Change password</h3>
+    <p class="pf-note" id="socPwHint" data-i18n="Choose a new password with at least 6 characters.">Choose a new password with at least 6 characters.</p>
+    <form id="socPwForm">
+      <label class="soc-field">
+        <span data-i18n="Current password">Current password</span>
+        <input id="socPwCurrent" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="soc-field">
+        <span data-i18n="New password">New password</span>
+        <input id="socPwNext" type="password" autocomplete="new-password" minlength="6" required>
+      </label>
+      <label class="soc-field">
+        <span data-i18n="Confirm new password">Confirm new password</span>
+        <input id="socPwConfirm" type="password" autocomplete="new-password" minlength="6" required>
+      </label>
+      <p class="soc-msg hidden" id="socPwMsg"></p>
+      <div class="soc-modal-actions">
+        <button class="btn" id="socPwCancel" type="button" data-i18n="Cancel">Cancel</button>
+        <button class="btn primary" id="socPwSave" type="submit" data-i18n="Save password">Save password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ---------- one-time credential dialog ---------- -->
+<div class="soc-modal hidden" id="socCredModal" role="dialog" aria-modal="true" aria-labelledby="socCredTitle">
+  <div class="soc-modal-card">
+    <h3 id="socCredTitle" data-i18n="Temporary password">Temporary password</h3>
+    <p class="pf-note" data-i18n="Give this to the student now. It is not stored in a readable form, so it cannot be shown again.">Give this to the student now. It is not stored in a readable form, so it cannot be shown again.</p>
+    <div class="soc-cred">
+      <div class="rowline"><span class="sub" data-i18n="Email">Email</span><code id="socCredEmail">—</code></div>
+      <div class="rowline"><span class="sub" data-i18n="Temporary password">Temporary password</span><code id="socCredPass">—</code></div>
+    </div>
+    <div class="soc-modal-actions">
+      <button class="btn" id="socCredCopy" type="button" data-i18n="Copy">Copy</button>
+      <button class="btn primary" id="socCredClose" type="button" data-i18n="Done">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="soc-toast hidden" id="socToast" role="status" aria-live="polite"></div>
+
+<script src="i18n.js"></script>
+<script src="widgets.js"></script>
+<script src="society.js"></script>
+</body>
+</html>

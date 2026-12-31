@@ -1,0 +1,15 @@
+{
+  "name": "pearl-tank",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pearl Tank — web console and Raspberry Pi kiosk",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "pack": "sh deploy/pack.sh",
+    "deploy": "sh deploy/mac/push.sh"
+  }
+}

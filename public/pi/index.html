@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pearl Cultivation Society</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+
+<div class="fit" id="fit">
+<header class="topbar">
+  <div class="brand" id="brand" title="Pearl Cultivation Society">
+    <div class="mark" aria-hidden="true">
+      <span></span>
+    </div>
+    <div class="brand-txt">
+      <div class="b1" style="font-size:22px">Pearl <em>Cultivation Society</em></div>
+      <div class="b2">Pearl Cultivation Society · System 04</div>
+    </div>
+  </div>
+
+  <div class="rail">
+    <div class="rail-item" id="railCloud"><i></i><span data-i18n="rail.cloudLabel">Cloud</span><b>--</b></div>
+    <div class="rail-item" id="railBox"><i></i><span data-i18n="rail.box">Box B</span><b>--</b></div>
+    <div class="rail-item" id="railWc"><i></i><span data-i18n="rail.wcLabel">Water change</span><b data-i18n="rail.wcIdle">Standby</b></div>
+  </div>
+
+  <div class="top-right">
+    <div class="clock">
+      <b class="mono" id="clock">--:--</b>
+      <small id="date">----/--/--</small>
+    </div>
+    <button class="checkin-btn lang-btn" id="langToggle" type="button">
+      <span id="langLabel">EN</span>
+    </button>
+    <button class="checkin-btn" id="checkinBtn" type="button">
+      <span class="who-avatar" id="whoAvatar" hidden><img id="whoAvatarImg" alt=""></span>
+      <span class="card-glyph" aria-hidden="true"></span>
+      <span id="checkinLabel" data-i18n="checkin.button">Check in</span>
+    </button>
+  </div>
+</header>
+
+<main class="stage">
+
+  <!-- ── left: water level + manual readings ── -->
+  <section class="col col-left">
+    <div class="panel tank-panel">
+      <div class="panel-head">
+        <h2 data-i18n="tank.title">Water level</h2>
+        <span class="tag" id="tankTag" data-i18n="tank.waiting">Waiting for data</span>
+      </div>
+      <div class="tank-wrap">
+        <div class="tank">
+          <div class="tank-scale" id="tankScale"></div>
+          <div class="water" id="water">
+            <div class="surface"></div>
+            <div class="caustic"></div>
+          </div>
+          <div class="tank-glow"></div>
+        </div>
+        <div class="tank-read">
+          <div class="big mono"><b id="levelNum">--</b><u>mm</u></div>
+          <div class="pct mono" id="levelPct">--%</div>
+          <div class="tank-band" aria-hidden="true">
+            <i class="tb-range"></i><i class="tb-mark" id="tankMark"></i>
+          </div>
+          <div class="tank-target" data-i18n="tank.target">Target 230–260 mm</div>
+          <div class="spark-wrap">
+            <svg class="spark" id="spark" viewBox="0 0 160 44" preserveAspectRatio="none">
+              <polyline id="sparkLine" points=""></polyline>
+            </svg>
+            <span class="spark-label" data-i18n="tank.trend">Level trend</span>
+          </div>
+          <div class="tank-meta">
+            <div><span data-i18n="tank.sensorLabel">Sensor</span><b id="levelSensor">Ultrasonic A02</b></div>
+            <div><span data-i18n="tank.updatedLabel">Updated</span><b id="levelAge">--</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="manual-grid" id="manualGrid">
+      <button class="manual-tile" data-manual="no3">
+        <span class="mt-key">NO₃</span>
+        <span class="mt-age" id="aNo3">—</span>
+        <b class="mono" id="mNo3">--</b>
+        <span class="mt-unit">ppm</span>
+      </button>
+      <button class="manual-tile" data-manual="po4">
+        <span class="mt-key">PO₄</span>
+        <span class="mt-age" id="aPo4">—</span>
+        <b class="mono" id="mPo4">--</b>
+        <span class="mt-unit">ppm</span>
+      </button>
+      <button class="manual-tile" data-manual="salinity">
+        <span class="mt-key" data-i18n="metric.salinity">Salinity</span>
+        <span class="mt-age" id="aSal">—</span>
+        <b class="mono" id="mSal">--</b>
+        <span class="mt-unit">SG</span>
+      </button>
+      <button class="manual-tile" data-manual="kh">
+        <span class="mt-key">KH</span>
+        <span class="mt-age" id="aKh">—</span>
+        <b class="mono" id="mKh">--</b>
+        <span class="mt-unit">dKH</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ── middle: water quality + pumps + water change ── -->
+  <section class="col col-mid">
+    <div class="kpi-grid">
+      <div class="panel kpi">
+        <h3 data-i18n="kpi.temp">Temperature</h3>
+        <div class="val mono"><b id="kTemp">--</b><u>°C</u></div>
+        <div class="kpi-tag" id="tTemp" data-i18n="state.waiting">Waiting for data</div>
+        <div class="kpi-note" id="nTemp"><i></i><span></span></div>
+      </div>
+      <div class="panel kpi">
+        <h3>pH</h3>
+        <div class="val mono"><b id="kPh">--</b></div>
+        <div class="kpi-tag" id="tPh" data-i18n="state.waiting">Waiting for data</div>
+        <div class="kpi-note" id="nPh"><i></i><span></span></div>
+      </div>
+      <div class="panel kpi">
+        <h3>TDS</h3>
+        <div class="val mono"><b id="kTds">--</b><u>ppm</u></div>
+        <div class="kpi-tag" id="tTds" data-i18n="state.waiting">Waiting for data</div>
+        <div class="kpi-note" id="nTds"><i></i><span></span></div>
+      </div>
+      <div class="panel kpi">
+        <h3 data-i18n="metric.salinity">Salinity</h3>
+        <div class="val mono"><b id="kSal">--</b></div>
+        <div class="kpi-tag" id="tSal" data-i18n="kpi.manualTest">Manual test</div>
+        <div class="kpi-note" id="nSal"><i></i><span></span></div>
+      </div>
+    </div>
+
+    <div class="panel pumps-panel">
+      <div class="panel-head">
+        <h2 data-i18n="pumps.title">Pumps</h2>
+        <span class="tag" id="pumpTag" data-i18n="pump.standby">Standby</span>
+      </div>
+      <button class="pump-row" id="pump12" data-ch="12v" type="button">
+        <span class="pump-idx">01</span>
+        <span class="pump-info">
+          <b data-i18n="pump.topup">Top-up pump</b>
+          <small>12V · RELAY 1</small>
+        </span>
+        <span class="pump-state" id="p12s">--</span>
+        <span class="switch" id="p12sw"><i></i></span>
+      </button>
+      <button class="pump-row" id="pump24" data-ch="24v" type="button">
+        <span class="pump-idx">02</span>
+        <span class="pump-info">
+          <b data-i18n="pump.circ">Circulation pump</b>
+          <small>24V · RELAY 2</small>
+        </span>
+        <span class="pump-state" id="p24s">--</span>
+        <span class="switch" id="p24sw"><i></i></span>
+      </button>
+    </div>
+
+    <button class="wc-strip" id="wcStrip" type="button">
+      <span class="wc-icon" aria-hidden="true"></span>
+      <span class="wc-copy">
+        <b id="wcTitle" data-i18n="wc.title">Water change</b>
+        <small id="wcSub" data-i18n="wc.subStatic">Stops both pumps · supply resumes in 30 min</small>
+      </span>
+      <span class="wc-cta" id="wcCta" data-i18n="wc.ctaStart">Start</span>
+    </button>
+  </section>
+
+  <!-- ── right: cross-check + duty + activity ── -->
+  <section class="col col-right">
+    <div class="panel cc-panel">
+      <div class="panel-head">
+        <h2 data-i18n="cc.title">Cross-check</h2>
+        <span class="tag" id="ccTag" data-i18n="cc.notStarted">Not started</span>
+      </div>
+      <div class="cc-body" id="ccBody">
+        <div class="cc-empty" data-i18n="cc.empty">After a water change, the system picks one student to tap in for each check.</div>
+      </div>
+      <button class="ghost-btn" id="ccOpen" type="button" hidden data-i18n="cc.openBtn">Open cross-check</button>
+    </div>
+
+    <div class="panel roster-panel">
+      <div class="panel-head">
+        <h2 data-i18n="roster.title">On duty today</h2>
+        <span class="tag" id="rosterTag">—</span>
+      </div>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div class="panel feed-panel">
+      <div class="panel-head">
+        <h2 data-i18n="feed.title">Recent activity</h2>
+        <span class="tag" id="syncTag" data-i18n="sync.syncing">Syncing</span>
+      </div>
+      <div class="feed" id="feed"><div class="feed-empty" data-i18n="feed.empty">No activity yet</div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <div class="lockline" id="lockline">
+    <span class="lock-glyph" aria-hidden="true"></span>
+    <span id="lockText" data-i18n="lock.locked">Locked · tap check-in to operate</span>
+  </div>
+  <div class="status-hint" id="hint" data-i18n="hint.default">Single-touch · everything can be done on this screen</div>
+  <div class="session mono" id="session"></div>
+</footer>
+</div>
+
+<!-- ══════════════ check-in ══════════════ -->
+<section class="screen" id="screenCheckin" hidden>
+  <div class="screen-inner center">
+    <div class="card-reader">
+      <div class="reader-rings"><i></i><i></i><i></i></div>
+      <div class="reader-glyph"></div>
+      <h2 data-i18n="checkin.title">Tap your card</h2>
+      <p id="checkinHint" data-i18n="checkin.hint">Place the student card on the reader to unlock</p>
+      <div class="reader-role" id="checkinRole" data-i18n="checkin.roleWho">Student / Teacher</div>
+      <p class="demo-hint" id="demoHint" data-i18n="checkin.demoHint" hidden></p>
+    </div>
+    <div class="operator-picker">
+      <div class="op-title" data-i18n="checkin.pick">Or choose an identity</div>
+      <div class="op-grid" id="operatorGrid"></div>
+    </div>
+    <button class="ghost-btn wide" data-close="screenCheckin" type="button" data-i18n="action.cancel">Cancel</button>
+  </div>
+</section>
+
+<!-- ══════════════ manual entry ══════════════ -->
+<section class="screen" id="screenManual" hidden>
+  <div class="screen-inner">
+    <div class="screen-head">
+      <div>
+        <h2 data-i18n="manual.title">Manual reading</h2>
+        <p data-i18n="manual.sub">Enter after the reagent test; values sync to the cloud</p>
+      </div>
+      <button class="ghost-btn" data-close="screenManual" type="button" data-i18n="action.cancel">Cancel</button>
+    </div>
+
+    <div class="manual-body">
+      <div class="metric-pick" id="metricPick"></div>
+
+      <div class="keypad-zone">
+        <div class="value-box">
+          <span class="vb-label" id="vbLabel">NO₃</span>
+          <div class="vb-value mono" id="vbValue">0</div>
+          <span class="vb-unit" id="vbUnit">ppm</span>
+        </div>
+        <div class="keypad" id="keypad">
+          <button data-key="1">1</button>
+          <button data-key="2">2</button>
+          <button data-key="3">3</button>
+          <button data-key="4">4</button>
+          <button data-key="5">5</button>
+          <button data-key="6">6</button>
+          <button data-key="7">7</button>
+          <button data-key="8">8</button>
+          <button data-key="9">9</button>
+          <button data-key=".">.</button>
+          <button data-key="0">0</button>
+          <button data-key="del" class="key-del">⌫</button>
+        </div>
+        <button class="primary-btn wide" id="manualSave" type="button" data-i18n="manual.save">Save &amp; report</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ water change ══════════════ -->
+<section class="screen" id="screenWater" hidden>
+  <div class="screen-inner center">
+    <div class="wc-modal">
+      <h2 id="wcModalTitle" data-i18n="wc.modalStart">Start water change?</h2>
+      <p id="wcModalText">Both pumps stop immediately and supply resumes automatically in 30 min. Extendable by 10 min, up to 3 times.</p>
+
+      <div class="wc-clock" id="wcClock" hidden>
+        <svg viewBox="0 0 240 240" class="ring">
+          <circle class="ring-bg" cx="120" cy="120" r="104"></circle>
+          <circle class="ring-fg" id="wcRingFg" cx="120" cy="120" r="104"></circle>
+        </svg>
+        <div class="wc-clock-inner">
+          <b class="mono" id="wcCount">--:--</b>
+          <span data-i18n="wc.remainingLabel">Remaining</span>
+        </div>
+      </div>
+
+      <div class="wc-facts" id="wcFacts" hidden>
+        <div><span data-i18n="wc.factStart">Start</span><b id="wcStartAt">—</b></div>
+        <div><span data-i18n="wc.factBy">Operator</span><b id="wcByWho">—</b></div>
+        <div><span data-i18n="wc.factExtend">Extended</span><b id="wcExt">0 / 3</b></div>
+      </div>
+
+      <div class="wc-actions" id="wcActions">
+        <button class="ghost-btn wide" id="wcCancel" type="button" data-i18n="action.cancel">Cancel</button>
+        <button class="primary-btn wide" id="wcMain" type="button" data-i18n="wc.start">Start water change</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ cross-check checklist ══════════════ -->
+<section class="screen" id="screenChecklist" hidden>
+  <div class="screen-inner">
+    <div class="screen-head">
+      <div>
+        <h2 data-i18n="cc.screenTitle">Cross-check</h2>
+        <p data-i18n="cc.headSub">Each item is confirmed by the assigned student; absent students aren't picked again today</p>
+      </div>
+      <div class="cc-progress"><b class="mono" id="ccDone">0</b><span>/</span><b class="mono" id="ccTotal">0</b></div>
+      <button class="ghost-btn" data-close="screenChecklist" type="button" data-i18n="action.later">Later</button>
+    </div>
+
+    <div class="checklist-body">
+      <div class="cc-items" id="ccItems"></div>
+      <div class="cc-side">
+        <h3 data-i18n="cc.attendance">Today's attendance</h3>
+        <p class="side-note" data-i18n="cc.attendanceNote">Tap to mark absent</p>
+        <div class="cc-roster" id="ccRoster"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ debug ══════════════ -->
+<section class="screen dark" id="screenDebug" hidden>
+  <div class="screen-inner">
+    <div class="screen-head">
+      <div>
+        <h2 data-i18n="debug.title">Debug mode</h2>
+        <p data-i18n="debug.sub">Admin card only · actions are written to the cloud log</p>
+      </div>
+      <button class="ghost-btn" data-close="screenDebug" type="button" data-i18n="action.close">Close</button>
+    </div>
+    <div class="debug-grid">
+      <button class="debug-btn" data-debug="report" type="button"><b data-i18n="debug.report">Send test message</b><small data-i18n="debug.reportSub">Write to cloud debug log</small></button>
+      <button class="debug-btn" data-debug="reload" type="button"><b data-i18n="debug.reload">Reload UI</b><small data-i18n="debug.reloadSub">Reload the kiosk page</small></button>
+      <button class="debug-btn" data-debug="reboot" type="button"><b data-i18n="debug.reboot">Reboot system</b><small data-i18n="debug.rebootSub">reboot Raspberry Pi</small></button>
+      <button class="debug-btn" data-debug="screen_off" type="button"><b data-i18n="debug.screenOff">Screen off</b><small data-i18n="debug.screenOffSub">Turn HDMI output off</small></button>
+      <button class="debug-btn" data-debug="screen_on" type="button"><b data-i18n="debug.screenOn">Screen on</b><small data-i18n="debug.screenOnSub">Restore HDMI output</small></button>
+      <button class="debug-btn" data-debug="clear" type="button"><b data-i18n="debug.clear">Clear local log</b><small data-i18n="debug.clearSub">Affects this screen only</small></button>
+    </div>
+    <div class="debug-log mono" id="debugLog"></div>
+  </div>
+</section>
+
+<!-- warning modal -->
+<div class="modal" id="modalWarn" hidden>
+  <div class="modal-card">
+    <div class="warn-icon">!</div>
+    <h2 data-i18n="warn.title">Water change ending</h2>
+    <p id="warnText">2 min until supply resumes. Extend by 10 min?</p>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="warnNo" type="button" data-i18n="warn.no">Don't extend</button>
+      <button class="primary-btn" id="warnYes" type="button" data-i18n="warn.yes">Extend 10 min</button>
+    </div>
+  </div>
+</div>
+
+<!-- waiting-for-card prompt -->
+<div class="modal" id="modalCard" hidden>
+  <div class="modal-card small">
+    <div class="mini-reader"><i></i></div>
+    <h2 id="cardTitle" data-i18n="card.title">Tap card</h2>
+    <p id="cardText" data-i18n="card.body">Place the assigned student card on the reader</p>
+    <button class="ghost-btn" id="cardCancel" type="button" data-i18n="action.cancel">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="offline-banner" id="offline" hidden data-i18n="offline.banner">Offline · showing last synced data</div>
+
+<script src="app.js"></script>
+</body>
+</html>
