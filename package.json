@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node server.js",
     "pack": "sh deploy/pack.sh",
+    "release": "sh deploy/release.sh",
     "deploy": "sh deploy/mac/push.sh"
   }
 }
