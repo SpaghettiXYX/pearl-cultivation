@@ -25,11 +25,13 @@ if git diff --cached --quiet; then
   echo "No file changes — commit skipped."
 else
   git commit -q -m "$MSG"
-  if [ -n "${GH_TOKEN:-}" ]; then
-    git push -q "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git" "$BRANCH"
-  else
-    git push -q origin "$BRANCH"
-  fi
+fi
+# 即使今次冇新檔案要 commit，本地未推嘅提交都要照樣推上去，
+# 否則 Mac mini 拉唔到最新版。
+if [ -n "${GH_TOKEN:-}" ]; then
+  git push -q "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git" "$BRANCH"
+else
+  git push -q origin "$BRANCH"
 fi
 SHA="$(git rev-parse --short HEAD)"
 
